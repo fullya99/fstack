@@ -489,14 +489,15 @@ brief_freshness() { # <root> <file>
 }
 
 announce_briefs() { # <root> <data>
-  local dir list n name dep i=0 next
+  local dir list n name dep i=0 next cmd
   [ -n "$2" ] || return 0
   dir="$(brief_dir "$1" "$2")"
   list="$(waiting "$dir")"
   [ -n "$list" ] || return 0
   n="$(printf '%s\n' "$list" | wc -l | tr -d ' ')"
   if [ "$n" -eq 1 ]; then
-    line "One restart prompt is waiting ($list, $(brief_freshness "$1" "$dir/$list.md")). /fstack:brief open to resume it."
+    cmd="/fstack:brief open"; [ "$list" = handover ] && cmd="/fstack:brief"
+    line "One restart prompt is waiting ($list, $(brief_freshness "$1" "$dir/$list.md")). $cmd to resume it."
     return 0
   fi
   next="$(next_entry "$dir")"

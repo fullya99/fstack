@@ -86,7 +86,7 @@ bash "$SKILL/scripts/ctx-startup.sh" --write-brief --plan plans/<slug>.md --data
 END_BRIEF_7Q3
 ```
 
-On resume (`/fstack:brief open`), read the next queue entry (the handover first,
+On resume (`/fstack:brief` plays the handover alone, `/fstack:brief open` plays any entry), read the next queue entry (the handover first,
 then the plans in order), which is then marked played. `--name <entry>` picks one.
 `--list-briefs` shows the queue without playing anything, `--settle <entry>` marks as played an entry
 executed another way:

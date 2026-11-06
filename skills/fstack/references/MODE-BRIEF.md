@@ -23,7 +23,9 @@ Without a marker, the hook flags a possibly forgotten debrief when the tree carr
 uncommitted files and the CHANGELOG has no entry from yesterday or today. Say so before anything
 else: the resume then starts from a block that does not describe the repo.
 
-**The brief queue (`/fstack:brief open`).** The hook announces the prompts waiting. Two kinds of
+**The brief queue (`/fstack:brief`, `/fstack:brief open`).** Without argument, `/fstack:brief` plays
+the handover if one waits, then falls back to the deduction below. It never plays a plan by itself,
+and playing the handover marks it played. `open` plays the next entry of any kind. The hook announces the prompts waiting. Two kinds of
 entries: `handover`, written by the last debrief, and `plan-<slug>`, one per plan, written by the
 plan mode. Read the next one with the command in the "Debrief marker and restart prompt" section
 of `SKILL.md`. The handover goes first, it describes the freshest state. Then come the plans in

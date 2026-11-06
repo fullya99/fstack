@@ -1,10 +1,13 @@
 ---
-description: Session resume, rebuilds context from the repo and says where we left off. With open, plays the next brief queue entry, a debrief handover or a plan prompt. With prompt, returns the restart prompt.
+description: Session resume, rebuilds context from the repo and says where we left off. Alone, it plays the debrief handover if one waits, else resumes by deduction. With open, plays the next brief queue entry, a handover or a plan prompt. With prompt, returns the restart prompt.
 argument-hint: [open [entry] | prompt | what to work on, optional]
 ---
 Argument: $ARGUMENTS
 
 **BRIEF** mode of the `fstack` skill. Load the skill, then read `references/MODE-BRIEF.md` in full before the first move.
+No argument: look at the queue first, `bash "$SKILL/scripts/ctx-startup.sh" --list-briefs --data "${CLAUDE_PLUGIN_DATA}"`.
+A `handover` waits: play it with `bash "$SKILL/scripts/ctx-startup.sh" --read-brief --name handover --data "${CLAUDE_PLUGIN_DATA}"`, which marks it played, and follow it after checking it is still fresh.
+Only plans wait: list them and ask which one to play, never start a plan on your own. Nothing waits: resume by deduction.
 Argument `open`: read the next queue entry, then follow it after checking it is still fresh:
 `bash "$SKILL/scripts/ctx-startup.sh" --read-brief --data "${CLAUDE_PLUGIN_DATA}"`
 Argument `open <entry>` (`plan-x`, `x` or `handover`): same command, plus `--name <entry>`.

@@ -11,7 +11,7 @@ One rule drives everything: **if a piece of information only lives in the conver
 not exist.**
 
 ```
-/fstack:brief open   ──▶   work   ──▶   /fstack:debrief   ──▶   /clear
+/fstack:brief        ──▶   work   ──▶   /fstack:debrief   ──▶   /clear
         ▲                                                         │
         └─────────────────────────────────────────────────────────┘
 ```
@@ -90,7 +90,7 @@ Then, in your project:
 ... work ...
 /fstack:debrief               # end of session: syncs the docs, queues a restart prompt
 /clear
-/fstack:brief open            # next session: resumes from the queued prompt
+/fstack:brief                 # next session: plays the queued handover
 ```
 
 That is the whole loop. Everything else is there when you need it.
@@ -308,7 +308,7 @@ first. It reads the resume block of `TODOS.md`, the outline of `CODEMAP.md` and 
 `CHANGELOG.md` entries. Never a whole pillar, never `archives/`.
 
 ```
-/fstack:brief                  # where did we leave off?
+/fstack:brief                  # plays the handover if one waits, else where did we leave off?
 /fstack:brief open             # play the next entry of the brief queue
 /fstack:brief open sso-login   # play that entry
 /fstack:brief prompt           # print a restart prompt, also queued as the handover
@@ -372,10 +372,10 @@ only the newer moves apply. Nothing to do means no effect.
 
 ```
 [fstack] The session resumes cleanly from the last debrief (on 2026-11-03, commit 4f2c9a1).
-[fstack] One restart prompt is waiting (handover, produced on 2026-11-03 at commit 4f2c9a1, nothing committed since). /fstack:brief open to resume it.
+[fstack] One restart prompt is waiting (handover, produced on 2026-11-03 at commit 4f2c9a1, nothing committed since). /fstack:brief to resume it.
 ```
 
-You run `/fstack:brief open`. The agent reads the handover, checks the terrain with the command it
+You run `/fstack:brief`. The agent reads the handover, checks the terrain with the command it
 names, and tells you the next step.
 
 **Midday.** A bigger feature comes up. `/fstack:plan add rate limiting to the public API`. After
@@ -414,7 +414,7 @@ What it can tell you:
 | `2 due date(s) past or within 3 days in TODOS.md. To settle: ...` | dated tasks to settle: do, postpone or archive |
 | `The resume block of TODOS.md dates from <date>, N days ago.` | the resume block may be stale |
 | `1 blocker(s) and 2 warning(s) on the context budget.` | a file went over its budget, `/fstack:debrief` tidies it |
-| `One restart prompt is waiting (...). /fstack:brief open to resume it.` | the brief queue has an entry |
+| `One restart prompt is waiting (...). /fstack:brief to resume it.` (`/fstack:brief open` when it is a plan) | the brief queue has an entry |
 | `3 restart prompts are waiting. /fstack:brief open plays <next>, ...` | several entries, up to four listed |
 | `<file> still cites old fstack names. Run /fstack:upgrade.` | the project predates the current names |
 | `Context pillars present but no convention block. /fstack:upgrade to add it.` | the project predates the convention block |
@@ -446,7 +446,8 @@ Useful moves, all through the skill:
 
 | You want to | Ask for |
 |---|---|
-| resume with the next entry | `/fstack:brief open` |
+| resume from the handover | `/fstack:brief` |
+| resume with the next entry, plan or handover | `/fstack:brief open` |
 | play a specific plan | `/fstack:brief open <entry>` |
 | see the queue without playing anything | "list the brief queue" |
 | mark an entry done because you ran it another way | "settle the `<entry>` brief" |
