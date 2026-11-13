@@ -667,7 +667,6 @@ list_agents() {
     name="$(basename "$a" .md)"
     model="$(fm_value "$a" model)"
     reason=""
-    case "$name" in syz-*|gz-*) reason="local profile ($name)" ;; esac
     if [ -n "$model" ] && model_pinned "$model"; then
       reason="${reason}${reason:+, }pinned model: $model"
     fi

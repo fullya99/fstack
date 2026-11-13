@@ -3,7 +3,7 @@ name: fstack
 description: "Keeps a project's context docs true and short from one session to the next, whatever its type or size. Six modes: setup installs the convention, plan writes a sourced plan and its execution prompt, debrief wraps up the session before a context reset, brief says where we left off, check tests CLAUDE.md and AGENTS.md against the code, upgrade brings an old convention up to date. Three pillars CODEMAP.md, TODOS.md and CHANGELOG.md, plus docs/ and archives/, set by the contexte:convention block. Triggers on: wrap up, end of session, before clear, debrief, resume, where were we, brief me, make a plan, plan this, check the CLAUDE.md, the docs are bloating, TODOS is too long, archive what is stale, living docs, upgrade the convention, /fstack. Not for writing or editing prose, that is style-redaction."
 license: MIT
 metadata:
-  version: 1.0.0-rc.6
+  version: 1.0.0-rc.7
   hermes:
     tags: [documentation, session, housekeeping, changelog, codemap, context-budget, planning, audit]
 ---

@@ -1,7 +1,7 @@
 {
   "name": "fstack",
   "description": "One context stack for every project. Three-pillar convention, session debrief and brief, sourced plans, audit of instruction files against the code, migration of old conventions.",
-  "version": "1.0.0-rc.6",
+  "version": "1.0.0-rc.7",
   "author": {
     "name": "fullya99"
   },

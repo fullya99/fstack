@@ -49,7 +49,7 @@ read both, and what they write is English.
 | Local copies | lists them for removal, deletes nothing | the removal, after checking that no copy carries a setting of its own |
 | Local script | reads its thresholds (`SEUIL=`, `MAX_...=`) and carries them into `seuils:` or `ajourne:` | the rest of its logic, to rework by hand |
 | Commands | rewrites `/cloture-session:cloture`, `/cloture`, `/deep-plan:planifier`, `/planifier`, `/init-contexte`, `/reprise-session`, `/audit-md` to `/fstack:*` | reread the `CLAUDE.md` diff |
-| Agent profiles | lists those named `syz-*` or `gz-*` or that pin a model identifier | replace them with `fstack:<profile>`, or declare them in `ecarts:` |
+| Agent profiles | lists those that pin a model identifier instead of an alias | replace them with `fstack:<profile>`, or declare them in `ecarts:` |
 
 ## The rules that hold
 

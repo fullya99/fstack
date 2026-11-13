@@ -647,7 +647,8 @@ scripts_version() {
   return 0
 }
 
-# Language of a project, guessed from its root docs: fr or en, fr by default.
+# Language of a project, guessed from its root docs: fr only when French words clearly
+# dominate, en otherwise. A short English README has none of the counted words at all.
 detect_language() {
   local f files=""
   for f in CLAUDE.md CODEMAP.md README.md; do
@@ -661,7 +662,7 @@ detect_language() {
         if (m[i] == "the" || m[i] == "and" || m[i] == "of" || m[i] == "is" || m[i] == "with") en++
         if (m[i] == "le" || m[i] == "la" || m[i] == "les" || m[i] == "des" || m[i] == "et" || m[i] == "est") fr++
       } }
-    END { if (en > 2 * fr + 3) print "en"; else print "fr" }'
+    END { if (fr >= 3 && 2 * fr >= en) print "fr"; else print "en" }'
   return 0
 }
 

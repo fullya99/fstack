@@ -105,5 +105,16 @@ if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
 fi
 
 
+# A pillar left as the template is a kit that describes nothing: every other check passes on
+# it, and the summary would say the docs and the repo agree. Placeholders are the `<...>`
+# of the templates, counted outside code blocks, comments and inline code.
+for p in CODEMAP.md TODOS.md; do
+  [ -f "$p" ] || continue
+  ph="$(md_no_code "$p" | sed 's/`[^`]*`//g' | grep -cE '<[a-z][^<>]*>' || true)"
+  if [ "${ph:-0}" -ge 3 ]; then
+    warn "$p still carries $ph template placeholder(s) (<...>): it describes nothing yet. Fill it from the repo, or delete the sections that do not apply" "$p"
+  fi
+done
+
 # A part ends on a zero status: under set -e, a last test that fails would stop the audit.
 :
