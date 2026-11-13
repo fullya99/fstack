@@ -95,27 +95,18 @@ touches several levels updates all of them.
 **Role**: find the right file in one read, and understand what breaks when you change it. This
 file is neither API documentation nor a tutorial.
 
-**What goes in it**
+**What goes in it**: the sections of `templates/CODEMAP.md`, in that order, the block and the date
+included. What the template does not say:
 
-1. The `contexte:convention` block, profile and paths.
-2. **One sentence** saying what the project does. A reader who knows nothing must be able to
-   decide in ten seconds whether they are in the right place.
-3. **Annotated tree.** The directories that matter, one role line each. No raw `tree` output.
-   Cite what carries meaning, omit the noise (dependencies, builds, caches).
-4. **Modules.** A table with the name, the path, the role in one line and the `docs/` page if
-   there is one.
-5. **Entry points.** Where the code really starts: main, server, CLI, handler, cron, worker. It
-   is what you look for first and find last.
-6. **Main flow.** The nominal path of a request or a job, in three to six steps, with the files
-   crossed. Nothing replaces this for a cold reader.
-7. **External dependencies.** Services, APIs, databases, queues, accounts. Everything the project
-   needs to run. **Never a secret**: say where the key is, not what it is worth.
-8. **Commands.** Install, run, test, lint, build, deploy. The real ones, the ones you tested.
-9. **Sensitive zones.** Generated code not to edit, files to touch with care, non-obvious
-   conventions. Root: only what has neither a zone nor a page. What concerns a zone goes down into
-   `<zone>/CODEMAP.md`.
-10. **Zones.** A table listing the project's zones and pointing to their map, without copying.
-11. The date of the last update.
+- The one sentence lets a reader who knows nothing decide in ten seconds whether they are in the
+  right place.
+- The tree is annotated, one role line per directory that matters. No raw `tree` output.
+- Entry points are what you look for first and find last. The main flow, three to six steps with
+  the files crossed, is what nothing replaces for a cold reader.
+- Dependencies: **never a secret**, say where the key is, not what it is worth.
+- Commands are the real ones, the ones you tested.
+- Sensitive zones: at the root, only what has neither a zone nor a page. What concerns a zone goes
+  down into `<zone>/CODEMAP.md`. The Zones table lists and points, it copies nothing.
 
 **What does not go in it**: history (CHANGELOG), tasks (TODOS), the why of decisions
 (`docs/decisions/`), implementation details (`docs/modules/`).
@@ -130,29 +121,8 @@ a zone map, see `references/ZONES.md`.
 **Role**: this is the file that makes `/clear` safe. It carries both what remains to do and
 exactly where we stood.
 
-**Required structure**
-
-```markdown
-# TODOS, <project>
-
-## 🔄 Resume state, YYYY-MM-DD
-**Where we are**: <2 to 4 factual lines, what works, what is in place>
-**In progress**: <the task started and not finished, with the files involved, or "nothing">
-**Next step**: <the very next concrete action, not a vague goal>
-**Know before touching**: <pitfalls, unstable state, half-applied work>
-
-## 🔴 Blocked
-- [ ] <task>, blocked by <what>, to unblock by <how>
-
-## 🎯 Next steps
-- [ ] <actionable task, verb first, with the file or zone>
-
-## 🧹 Debt and improvements
-- [ ] <what we know is imperfect, with the impact, not just "refactor">
-
-## 💡 Uncommitted ideas
-- <what we may never do, to purge without regret>
-```
+**Required structure**: `templates/TODOS.md`. The resume block comes first, then Blocked, Next
+steps, Debt and improvements, Uncommitted ideas.
 
 The resume block is read under the title `## 🔄 Resume state, <date>`. A French block of an older
 project (a `## ...reprise...` title) is also read.
@@ -224,16 +194,7 @@ pick the owner that someone working on the subject will re-read.
 **Role**: answer "what changed, when, why and how do we roll back". It is the only append-only
 surface of the convention.
 
-**Format**
-
-```markdown
-## 2026-08-13, short factual title
-
-**What**: what changed, concretely. Files, behaviours, resources.
-**Why**: the need or problem behind it.
-**Rollback**: how to undo. Commit to revert, config to restore, reverse migration.
-**See also**: `docs/...`, ADR, ticket.
-```
+**Format**: `templates/CHANGELOG.md`, one entry with What, Why, Rollback, See also.
 
 **The rules**
 

@@ -6,37 +6,12 @@
 
 ## Why a budget
 
-Measured case, a real project of 979 files, 549 commits, 83 debriefs in 17 days.
-
-| Pillar | Lines | What drifted |
-|---|---|---|
-| `CLAUDE.md` | 647 | a 70-line state paragraph, 99 rules with their narrative |
-| `CODEMAP.md` | 2,567 | sensitive zones 1,388 lines, commands 513 lines with narratives in the comments |
-| `TODOS.md` | 6,534 | a 2,579-line resume block, 9 "what this session produced" sections, 73 checked boxes |
-| `CHANGELOG.md` | 8,283 | 148 entries, up to 153 lines each |
-
-`ctx-audit.sh` returned 11 minor warnings on this project, none about size. Three causes.
-
-1. No threshold, so no gate. "Aim short" stayed advice.
-2. "No silent deletion" was read as "no removal". The resume block became a log, TODOS absorbed
-   session reports, CLAUDE.md absorbed state.
-3. A single docs level for a fifteen-module project. Module pitfalls fell back into the root
-   CODEMAP sensitive zones and into CLAUDE.md, for lack of a closer owner.
-
-The research point that matters, and why we classify before removing. Beyond a certain volume of
-instructions, the model does not just start ignoring the last rule added, it follows all the rules
-less well, uniformly (HumanLayer, 2025-11-25,
-https://www.humanlayer.com/blog/writing-a-good-claude-md). And a uniform summary of a log loses the
-constraints it carries, 53% recall after one compaction pass, 10% after five ("The Compaction Cliff
-in Long-Running AI Agent Memory", arxiv 2608.22752). Both lead to the same rule: never remove in
-bulk, classify each sentence first by what it is, and each one goes to its owner.
-
-The numeric threshold is only a detector, not the rule itself. The splitting criterion stays
-semantic, one file answers one question, which is what Diátaxis and DITA say, and neither sets a
-maximum length (diataxis.fr, https://diataxis.fr/start-here/). The only style guide to publish a
-numeric splitting rule is GitLab, more than five heading levels means several subjects
-(docs.gitlab.com, https://docs.gitlab.com/development/documentation/styleguide/). The number says
-to go look, what you find says what to do.
+A threshold is a detector, the splitting criterion stays semantic: one file answers one question.
+Past a threshold, classify each sentence by what it is and send it to its owner, never remove in
+bulk. Sources: HumanLayer, 2025-11-25 (beyond a volume of instructions the model follows all rules
+less well, uniformly) and "The Compaction Cliff in Long-Running AI Agent Memory", arxiv 2608.22752
+(a uniform summary of a log keeps 53% of its constraints after one pass, 10% after five). The
+measured case and the other sources are in the project README.
 
 ## The thresholds
 
@@ -83,21 +58,8 @@ automatic memory index are read in section 11, which `--budget` skips.
 
 ### What the block sets
 
-`seuils: <file>=N` sets the file's **warning** threshold to N. The blocker threshold follows in the
-same report as the table's defaults, rounded to the integer: `CODEMAP.md=600` gives a warning at
-600 and a blocker at 800, like 300 and 400 by default. Surfaces that are not a file have their own
-key: `reprise` (resume block), `cout-reprise`, `regles-sans-paths`, `memoire-auto`. A file's
-character threshold has its key `car-<file>` (`car-CODEMAP.md=40000` gives a warning at 40,000
-characters and a blocker at 53,333), and the resume cost one `car-cout-reprise`. Raising a file's
-line threshold does not raise its character threshold.
-
-`ajourne: <file>=N@YYYY-MM-DD` freezes an overshoot at its value and date. As long as the file does
-not exceed N, its warning or blocker is no longer stated, the audit recalls it as information. If
-it exceeds N, it is a blocker: a frozen overshoot no longer grows. As soon as it falls back under
-its warning threshold, the audit asks to remove the entry.
-
-`taille-forcee: petite|moyenne|grande` imposes the project size instead of the measurement. The
-audit says when the measurement contradicts it.
+The `seuils`, `ajourne` and `taille-forcee` keys override these numbers. Their syntax is in
+`references/PROJECT-CONFIG.md`.
 
 ### The total resume cost
 

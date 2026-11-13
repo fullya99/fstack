@@ -63,6 +63,23 @@ Beyond a certain volume of instructions, a model does not just skip the last rul
 follows all of them less well. fstack treats size as an invariant on par with truth: a file that
 is correct but too long to read is lost documentation.
 
+The audit on that project returned 11 minor warnings, none about size. Three causes: no threshold,
+so no gate. "No silent deletion" read as "no removal", so the resume block became a log and TODOS
+absorbed session reports. A single docs level for a fifteen-module project, so module pitfalls fell
+back into the root CODEMAP and `CLAUDE.md`.
+
+Sources behind the budget:
+
+- HumanLayer, 2025-11-25, [Writing a good CLAUDE.md](https://www.humanlayer.com/blog/writing-a-good-claude-md):
+  past a volume of instructions, the model follows all rules less well, uniformly.
+- "The Compaction Cliff in Long-Running AI Agent Memory", arxiv 2608.22752: a uniform summary of a
+  log keeps 53% of its constraints after one pass, 10% after five. Hence the rule to classify each
+  sentence before removing anything.
+- [Diátaxis](https://diataxis.fr/start-here/) and DITA split by question, with no maximum length.
+  [GitLab](https://docs.gitlab.com/development/documentation/styleguide/) is the only style guide
+  with a numeric rule, more than five heading levels means several subjects. The number says to
+  go look, what you find says what to do.
+
 So fstack does three things:
 
 1. **Gives every piece of knowledge one owner.** Where things are goes in `CODEMAP.md`, what to do
@@ -452,8 +469,10 @@ Useful moves, all through the skill:
 | see the queue without playing anything | "list the brief queue" |
 | mark an entry done because you ran it another way | "settle the `<entry>` brief" |
 
-Outside Claude Code there is no plugin data folder. The prompt is then printed in the chat for you
-to keep, and a plan's own Restart notes section is enough to resume it.
+Outside Claude Code there is no plugin data folder and no hook. The queue then lives in your state
+folder (`$XDG_STATE_HOME/fstack`, else `~/.local/state/fstack`), never in the repo: nothing
+announces it at startup, the brief mode reads it when you ask. A plan's own Restart notes section
+is still enough to resume it.
 
 ---
 
@@ -676,8 +695,8 @@ explains each candidate. Reinstalling the plugin fixes it in almost every case.
 plugin. The installed one wins, highest version first. Run `/plugin marketplace update fstack` and
 `/reload-plugins`.
 
-**"Restart prompt not stored: CLAUDE_PLUGIN_DATA is missing".** You are outside a Claude Code
-plugin install. The prompt stays in the chat, copy it yourself.
+**"Restart prompt not stored: CLAUDE_PLUGIN_DATA is missing".** No plugin data folder and no home
+folder to fall back to. The prompt stays in the chat, copy it yourself.
 
 **"Hook not working: ctx-common.sh not found".** A partial install. Reinstall the plugin.
 

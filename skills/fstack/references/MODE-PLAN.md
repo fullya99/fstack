@@ -160,8 +160,8 @@ The team reuses the profiles of the split. Anatomy, wording and example in
 plan's path. It sits next to the debrief handover without overwriting it, the hook announces it at
 the next startup and `/fstack:brief open` plays it. The chat receives only one line: the entry's
 name and the instruction "reset the context, then `/fstack:brief open`". The block is shown in
-full only if the operator asks, or if the script answers that it stored nothing
-(`CLAUDE_PLUGIN_DATA` absent, other platform).
+full only if the operator asks, or if the script answers that it stored nothing (no plugin data
+folder and no home folder to fall back to).
 
 **Platforms with no prompt to paste.** They read the plan itself. The plan's Restart notes section is
 then enough to restart, the phase 5 prompt is optional.

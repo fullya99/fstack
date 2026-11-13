@@ -77,8 +77,8 @@ travel neither to a colleague nor to another machine.
 
 ## `taille-forcee`
 
-The audit measures the project size (under 150 files excluding dependencies: `petite`, 150 to 600:
-`moyenne`, beyond: `grande`). `taille-forcee:` forces it and the checks follow the forced value.
+The audit measures the project size (`petite`, `moyenne`, `grande`, thresholds in
+`references/BUDGET.md`). `taille-forcee:` forces it and the checks follow the forced value.
 When it differs from the measurement, the audit says so as info. A value outside the three is
 ignored, the measurement is kept.
 
@@ -88,27 +88,28 @@ version 5, the audit asks to remove it or turn it into `taille-forcee:`.
 
 ## `seuils`
 
-`file=N` sets the **warning** threshold. The blocker follows in the same report as the defaults,
-rounded to the integer: `CODEMAP.md=600` gives a warning at 600 and a blocker at 800, like 300 and
-400 by default. A non-numeric value is ignored.
+`file=N` sets the **warning** threshold. The default numbers are in `references/BUDGET.md`. The
+blocker follows in the same report as the defaults, rounded to the integer: `CODEMAP.md=600` gives
+a warning at 600 and a blocker at 800, like 300 and 400 by default. A non-numeric value is ignored.
 
 Keys accepted besides file paths:
 
-| Key | Surface | Default warning / blocker |
-|---|---|---|
-| `reprise` | TODOS resume block | 50 / 80 |
-| `cout-reprise` | sum of what a session loads at the start | 600 / 900 |
-| `regles-sans-paths` | `.claude/rules/` rules without `paths` | 150 / 200 |
-| `memoire-auto` | auto-memory index | 150 / none, outside the repo |
-| `ligne` | line length, in characters, in state files | 800 / none, one warning per file |
-| `car-CODEMAP.md` | weight of the root CODEMAP, in characters | 30,000 / 40,000 |
-| `car-<zone>/CODEMAP.md` | weight of a zone map, in characters | 20,000 / 25,000 |
-| `car-TODOS.md` | weight of TODOS, in characters | 20,000 / 30,000 |
-| `car-cout-reprise` | sum of what a session loads at the start, in characters | 60,000 / 90,000 |
+| Key | Surface |
+|---|---|
+| `reprise` | TODOS resume block |
+| `cout-reprise` | sum of what a session loads at the start |
+| `regles-sans-paths` | `.claude/rules/` rules without `paths` |
+| `memoire-auto` | auto-memory index, no blocker, outside the repo |
+| `ligne` | line length, in characters, in state files, one warning per file |
+| `car-CODEMAP.md` | weight of the root CODEMAP, in characters |
+| `car-<zone>/CODEMAP.md` | weight of a zone map, in characters |
+| `car-TODOS.md` | weight of TODOS, in characters |
+| `car-cout-reprise` | sum of what a session loads at the start, in characters |
 
 The `car-` keys read like the others: the value sets the warning, the blocker follows in the same
-report. They do not depend on the same file's line threshold, raising `CODEMAP.md=600` does not
-raise `car-CODEMAP.md`. Characters are counted without UTF-8 continuation bytes.
+report (`car-CODEMAP.md=40000` gives a warning at 40,000 characters and a blocker at 53,333). They
+do not depend on the same file's line threshold, raising `CODEMAP.md=600` does not raise
+`car-CODEMAP.md`. Characters are counted without UTF-8 continuation bytes.
 
 ## `ajourne`
 

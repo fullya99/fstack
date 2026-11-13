@@ -2,7 +2,7 @@
 #
 # ctx-init.sh : installs the context convention in a project.
 #
-# Non-destructive. A file that already exists is NEVER touched.
+# Non-destructive. An existing file is never overwritten, the rules file only gets appended to.
 # Usage:
 #   bash ctx-init.sh [--root <path>] [--profile <profile>] [--dry-run] [--with-claude]
 #   bash ctx-init.sh --zone <directory> [--with-claude] [--dry-run]

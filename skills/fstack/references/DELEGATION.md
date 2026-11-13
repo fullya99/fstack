@@ -73,8 +73,9 @@ Surprises: <what the brief did not anticipate>
 - At most five agents in parallel.
 - An agent does not launch an agent. `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=1` guarantees it and is recommended.
 - A profile does not commit and does not push.
-- Each profile carries `maxTurns: 200`: beyond that, Claude Code stops it and returns its output
-  as partial, resumable. The profile hands back a checkpoint on its own around turn 180.
+- Each profile carries a `maxTurns` cap: 60 for `explorer` and `tester`, whose contract is closed,
+  200 for the others. Beyond it, Claude Code stops the profile and returns its output as partial,
+  resumable. The profile hands back a checkpoint on its own a little before the cap.
 - A profile that writes goes through the edit tools, never a heredoc or `sed -i` in Bash.
 
 ## Setting the main session

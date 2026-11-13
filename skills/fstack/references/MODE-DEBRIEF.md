@@ -230,7 +230,7 @@ state nor narrative.
    command in the "Debrief marker and restart prompt" section of `SKILL.md`. It is written out in
    full there because `CLAUDE_PLUGIN_DATA` is substituted only in the body of a skill, a command
    or an agent, not in this file, and does not exist in the Bash tool. Outside Claude Code it is
-   empty and the script exits without a marker.
+   empty and the script writes the marker in the user's state folder instead.
 4. **Final check.** Everything the debrief touched is in the commit:
 
    ```bash
@@ -245,7 +245,8 @@ state nor narrative.
    `references/MODE-BRIEF.md`, "The restart prompt" section) and store it for the next session
    with the command in the "Debrief marker and restart prompt" section of `SKILL.md`. The hook
    will announce it at the next startup with its freshness, and `/fstack:brief open` will play it.
-   Outside Claude Code, nothing is stored and the prompt stays in the report. This prompt replaces
+   Outside Claude Code no hook announces it: the prompt is stored in the user's state folder, the
+   brief mode reads it from there, and it also stays in the report. This prompt replaces
    the previous handover, never a plan's prompt. Before writing it, list the queue
    (`--list-briefs`, same section): if the next step is a waiting plan, the prompt's start points
    to its entry. A plan the session executed without going through the queue keeps its pending

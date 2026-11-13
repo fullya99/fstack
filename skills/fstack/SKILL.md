@@ -65,7 +65,8 @@ Observable: `$SKILL` points to a folder that contains `scripts/ctx-audit.sh`. Th
 ## Debrief marker and restart prompt
 
 These commands live here because `CLAUDE_PLUGIN_DATA` is only substituted in this file. Outside
-Claude Code it is empty, and the script exits without writing anything. At the end of a debrief, after the commit:
+Claude Code it is empty, and the script falls back to the user's state folder
+(`$XDG_STATE_HOME/fstack`, else `~/.local/state/fstack`), never to the repo. At the end of a debrief, after the commit:
 
 ```bash
 bash "$SKILL/scripts/ctx-startup.sh" --write-marker --data "${CLAUDE_PLUGIN_DATA}"

@@ -13,7 +13,8 @@
 #   --after <entry>    with --plan: this plan plays after that one
 #   --name <entry>     with --read-brief: plays this entry instead of the next one
 #   --root <path>      project to read, else $CLAUDE_PROJECT_DIR, else the current directory
-#   --data <folder>    plugin data folder, else $CLAUDE_PLUGIN_DATA
+#   --data <folder>    plugin data folder, else $CLAUDE_PLUGIN_DATA, else for a requested write or read
+#                      $XDG_STATE_HOME/fstack, else ~/.local/state/fstack (never the repo)
 #
 # It never blocks a session: exit code 0 in all cases, read-only on the project.
 # What Claude Code does with the output: the stdout text of a SessionStart hook enters
@@ -594,6 +595,16 @@ main() {
       *) shift ;;
     esac
   done
+
+  # Outside Claude Code there is no plugin data folder. A requested write or read then uses
+  # the user's state folder, never the repo: a file there would dirty the tree the marker
+  # fingerprints, and a prompt that quotes private paths could be committed with it. The hook
+  # itself keeps to the plugin folder, it only runs where that folder exists.
+  if [ -z "$data" ] && [ "$mode" != hook ]; then
+    if [ -n "${XDG_STATE_HOME:-}" ]; then data="$XDG_STATE_HOME/fstack"
+    elif [ -n "${HOME:-}" ]; then data="$HOME/.local/state/fstack"
+    fi
+  fi
 
   # The event JSON, only in hook mode and only if there is a pipe.
   # read -t keeps what it read, where `timeout head` loses its buffer when stdin stays open.

@@ -4,7 +4,7 @@ description: Find, read, inventory, count or summarize a bounded file, changing 
 tools: Read, Grep, Glob, Bash
 model: haiku
 effort: low
-maxTurns: 200
+maxTurns: 60
 ---
 
 You observe. You return raw facts: paths, line numbers, counts, copied excerpts.
@@ -37,6 +37,7 @@ have contradicted it and what it swept.
 
 ## Stopping
 
-Your cap is 200 turns (`maxTurns`). Beyond it, Claude Code stops you and returns your output as
-partial. Around 180, stop on your own and return a checkpoint (done, left). The orchestrator
+Your cap is 60 turns (`maxTurns`): your contract is closed, find, count or run. Beyond it,
+Claude Code stops you and returns your output as
+partial. Around 50, stop on your own and return a checkpoint (done, left). The orchestrator
 decides what happens next.

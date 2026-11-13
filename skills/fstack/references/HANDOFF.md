@@ -126,24 +126,5 @@ redone work.
 
 ## On return, the brief
 
-Reading order, this is the BRIEF mode of the skill.
-
-1. `CLAUDE.md`, the lasting rules and preferences.
-2. Partial reading, never a whole pillar:
-
-   ```bash
-   awk '/^## /{n++} n<=1' TODOS.md      # the resume block, nothing else
-   grep -n '^## ' CODEMAP.md            # the outline, then the useful section
-   awk '/^## /{n++} n<=3' CHANGELOG.md  # the last 3 entries
-   ```
-3. Then the map of the one zone the task concerns.
-4. The `docs/` pages of the modules concerned only, and the ADR if you are revisiting a settled
-   choice.
-5. `git log --oneline -10` and `git status -s`, to compare with reality.
-
-Do not load `archives/`. Do not read all of `docs/`. Do not reread the whole CHANGELOG. The
-brief must cost little context, otherwise it cancels the benefit of the restart.
-
-Report in ten lines at most: where we stand, what is in progress, the next step, the pitfalls.
-Any inconsistency between the docs and the repo gets fixed before coding. It is the symptom of
-an incomplete earlier debrief, and the only moment when the repair has not yet been paid for dearly.
+Reading order, report format and the fix-before-coding rule are in `references/MODE-BRIEF.md`.
+Fixing an inconsistency before coding is the cheapest moment, the repair has not yet been paid for.

@@ -20,9 +20,10 @@ a zone, all three together are a level, section 1b of the audit.
 
 ## When to create a zone
 
-A directory is a candidate if it holds at least 25 files, or takes more than 30 lines of the root
-CODEMAP, or has its own `docs/modules/` page of more than 100 lines. The script proposes,
-`ctx-audit.sh --budget` lists the candidates, the skill decides.
+The script proposes on one measure: a code directory of at least 25 files with no map of its own,
+listed by `ctx-audit.sh --budget`. Two more signs are yours to read, no script measures them: the
+directory takes more than 30 lines of the root CODEMAP, or has its own `docs/modules/` page of
+more than 100 lines. The skill decides.
 
 One zone per subject you hold in mind at the same time. Never a ten-line zone stitched together to
 make a number, those lines stay in the root CODEMAP or join a neighboring zone.
