@@ -493,6 +493,8 @@ for m in $MONTHS; do
     # from oldest to newest, the oldest in the file of the lowest rank
     grp=""
     lg="$HEADER"
+    # ids is a list of numbers separated by blanks: split on purpose, one per line for sort.
+    # shellcheck disable=SC2086
     for i in $(printf '%s\n' $ids | sort -rn); do
       nb="$(entry_lines "$i")"
       if [ -n "$grp" ] && [ $((lg + nb)) -gt "$CAP" ]; then

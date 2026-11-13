@@ -143,6 +143,8 @@ make_target() { # <name>
 }
 
 check_command() { # <line> <full command>
+  # The command is split on purpose into tool, subcommand and third word.
+  # shellcheck disable=SC2086
   set -- "$1" $2
   ln="$1"; shift
   tool="${1:-}"; sub="${2:-}"; third="${3:-}"

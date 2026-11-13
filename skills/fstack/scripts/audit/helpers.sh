@@ -305,7 +305,7 @@ link_target() { # <text between parentheses>
   local l="$1"
   case "$l" in
     *' "'*) l="${l%% \"*}" ;;
-    *" $SQ"*) l="${l%% $SQ*}" ;;
+    *" $SQ"*) l="${l%% "$SQ"*}" ;;
   esac
   TARGET="${l%%#*}"
   return 0

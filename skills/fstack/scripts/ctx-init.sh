@@ -206,11 +206,11 @@ SKIPPED=0
 render() { # <source> <destination>
   local src="$1" dst="$2"
   if [ -e "$dst" ]; then
-    printf '  = %-24s already present, untouched\n' "${dst#$ROOT/}"
+    printf '  = %-24s already present, untouched\n' "${dst#"$ROOT"/}"
     SKIPPED=$((SKIPPED + 1))
     return
   fi
-  printf '  + %-24s created\n' "${dst#$ROOT/}"
+  printf '  + %-24s created\n' "${dst#"$ROOT"/}"
   CREATED=$((CREATED + 1))
   [ "$DRY" -eq 1 ] && return
   mkdir -p "$(dirname "$dst")"
@@ -226,7 +226,7 @@ render() { # <source> <destination>
 
 mkdirp() { # <path>
   if [ -d "$1" ]; then return; fi
-  printf '  + %-24s created\n' "${1#$ROOT/}/"
+  printf '  + %-24s created\n' "${1#"$ROOT"/}/"
   CREATED=$((CREATED + 1))
   [ "$DRY" -eq 1 ] && return
   mkdir -p "$1"

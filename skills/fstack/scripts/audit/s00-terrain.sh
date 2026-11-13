@@ -32,6 +32,8 @@ ROOT_MD="$(find . -maxdepth 1 -name '*.md' 2>/dev/null | sed 's|^\./||' \
 [ -n "$DOC_DIRS" ] && info "existing documentation:$DOC_DIRS"
 [ -n "$ADR_DIRS" ] && info "existing decisions:$ADR_DIRS"
 if [ -n "$ROOT_MD" ]; then
+  # One file name per line in ROOT_MD: split on purpose, one argument each, back on one line.
+  # shellcheck disable=SC2086
   info "markdown at the root, outside the kit: $(printf '%s ' $ROOT_MD)"
   [ "$KIT_COMPLETE" -eq 0 ] && info "  each has an owner in the convention, see references/PROJECT-PROFILES.md"
 fi
