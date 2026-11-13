@@ -104,40 +104,12 @@ PILLARS="$(conv_read piliers)"
 
 # --- sorties -------------------------------------------------------------------
 
-# The block exceptions are only read here, when reporting: rereading them for every token
-# would make the script slow, and most tokens yield nothing. They are split only once, at
-# the first warning: the `verite=` and `lien=` patterns go into EXC_PATTERN, and
-# conv_exception no longer has to spawn ten processes per key and per warning.
-EXC_LOADED=0
-EXC_NB=0
-exceptions_load() {
-  local e t pattern
-  EXC_LOADED=1
-  while IFS= read -r e; do
-    [ -n "$e" ] || continue
-    t="$(printf '%s' "${e%%=*}" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
-    pattern="$(printf '%s' "${e#*=}" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
-    case "$t" in verite|lien) : ;; *) continue ;; esac
-    [ -n "$pattern" ] || continue
-    EXC_PATTERN[$EXC_NB]="$pattern"
-    EXC_NB=$((EXC_NB + 1))
-  done <<END_LIST
-$(conv_read exceptions | tr ',' '\n')
-END_LIST
-  return 0
-}
+# The block exceptions are split once, in memory, by ctx-common.sh: the same reader as
+# ctx-audit.sh, with no process per key and per warning.
+conv_lists_load
 
 exception_covered() { # <key>: code 0 if a verite= or lien= pattern covers it
-  local path="${1#./}" i=0 pattern
-  [ "$EXC_LOADED" -eq 1 ] || exceptions_load
-  while [ "$i" -lt "$EXC_NB" ]; do
-    pattern="${EXC_PATTERN[$i]}"
-    # in a case, * also covers /, so ** and * are the same here
-    # shellcheck disable=SC2254
-    case "$path" in $pattern) return 0 ;; esac
-    i=$((i + 1))
-  done
-  return 1
+  exception_of verite "$1" || exception_of lien "$1"
 }
 
 flag() { # <family> <file> <line> <claim> <reason> <exception key>...
@@ -652,9 +624,8 @@ examine_command() { # <doc> <line> <span>
         case "$target" in */*|-*) return 0 ;; esac
         check_command "$doc" "$line" "$tool" "$target" "$tool run $target"
       else
-        case "$m1" in
-          ''|install|i|add|remove|rm|update|up|upgrade|test|t|start|publish|exec|dlx|x|create|init|audit|outdated|list|ls|why|link|unlink|prune|store|fetch|import|rebuild|patch|env|setup|deploy|pack|pm|repl|build|info|config|cache|help|workspace|workspaces|global|set|get|login|logout|whoami|version|view|search|-*) return 0 ;;
-        esac
+        case "$m1" in ''|-*) return 0 ;; esac
+        if pm_builtin "$m1"; then return 0; fi
         check_command "$doc" "$line" "$tool" "$m1" "$tool $m1"
       fi
       ;;

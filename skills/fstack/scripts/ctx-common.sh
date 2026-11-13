@@ -31,9 +31,16 @@
 #   needs_integer <opt> <v>   exits 2 with a message when <v> is not a whole number
 #   model_pinned <value>      code 0 if a `model:` value pins an identifier instead of an alias
 #   conv_block_unclosed       code 0 if the block is opened and never closed
+#   conv_lists_load           splits `exceptions:` and `seuils:` once, in memory
+#   exception_of <t> <path>   code 0 if a loaded exception of type <t> covers <path>
+#   thresholds_of <f> <a> <b> sets THR_A and THR_B, the block's threshold or the defaults
+#   fm_key <file> <key>       code 0 if the file's YAML header carries the key
+#   fm_value <file> <key>     value of the key in the YAML header, without quotes
+#   size_name <n>             petite, moyenne or grande for <n> files
+#   pm_builtin <word>         code 0 if <word> is built into npm, pnpm, yarn or bun
 #
-# Functions always return 0 except conv_exception, scripts_version, model_pinned and
-# conv_block_unclosed, so they do not kill a caller running under set -e.
+# Functions always return 0 except the ones documented with a code, so they do not kill a
+# caller running under set -e.
 
 CTX_VERSION=5
 
@@ -155,36 +162,109 @@ conv_version() {
   return 0
 }
 
-conv_threshold() { # <file> <default>
-  local file="$1" default="$2" e name val
+# --- exceptions and thresholds of the block, looked up in memory ---------------
+# The lists are split once by conv_lists_load, then read without a subprocess: on a repo of
+# several hundred pages, a lookup that spawned two sed per entry cost seconds. One
+# implementation for every script, so two of them cannot disagree on the same block.
+NL='
+'
+TRIM=""
+trim() { # <text>: sets TRIM, without leading and trailing blanks
+  TRIM="${1#"${1%%[![:space:]]*}"}"
+  TRIM="${TRIM%"${TRIM##*[![:space:]]}"}"
+  return 0
+}
+# `name=value` entries of a block list, one per line, each preceded by a newline so that
+# they are found by "$NL$name=". <numeric> keeps those whose value is an integer, <free>
+# keeps everything that carries an =.
+block_entries() { # <key> <numeric|free>
+  local e name val list=""
   while IFS= read -r e; do
-    [ -n "$e" ] || continue
-    name="$(printf '%s' "${e%%=*}" | _conv_trim)"
-    val="$(printf '%s' "${e#*=}" | _conv_trim)"
-    case "$val" in ''|*[!0-9]*) continue ;; esac
-    if [ "$name" = "$file" ]; then echo "$val"; return 0; fi
-  done <<END
-$(_conv_entries seuils)
-END
-  echo "$default"
+    case "$e" in *=*) ;; *) continue ;; esac
+    trim "${e%%=*}"; name="${TRIM#./}"
+    trim "${e#*=}"; val="$TRIM"
+    [ -n "$name" ] || continue
+    if [ "$2" = numeric ]; then
+      case "$val" in ''|*[!0-9]*) continue ;; esac
+    fi
+    list="$list$NL$name=$val"
+  done <<EOT
+$(conv_read "$1" | tr ',' '\n')
+EOT
+  printf '%s' "$list"
+  return 0
+}
+# Value of `key=value` in a list of lines `\nkey=value`, set in VALUE. Code 1 if the key
+# is not there. The `case *"key="*` test is fast, but `${list#*"key="}` is not: on three
+# hundred entries, two seconds. The value is therefore read through the prefix length.
+VALUE=""
+list_value() { # <list> <key>
+  local list="$1" key="$2" before rest
+  VALUE=""
+  case "$list" in
+    *"$NL$key="*)
+      before="${list%%"$NL$key="*}"
+      rest="${list:$((${#before} + ${#key} + 2))}"
+      VALUE="${rest%%"$NL"*}"
+      return 0 ;;
+  esac
+  return 1
+}
+
+CTX_LISTS_LOADED=0
+EXCEPTIONS=""
+EXC_LIST=""
+THR_LIST=""
+conv_lists_load() {
+  EXCEPTIONS="$(conv_read exceptions)"
+  EXC_LIST=""
+  if [ -n "$EXCEPTIONS" ]; then EXC_LIST="$(block_entries exceptions free)"; fi
+  THR_LIST=""
+  if [ -n "$(conv_read seuils)" ]; then THR_LIST="$(block_entries seuils numeric)"; fi
+  CTX_LISTS_LOADED=1
+  return 0
+}
+
+exception_of() { # <type> <path>: code 0 if `exceptions: type=pattern` covers the path (shell glob)
+  local type="$1" path="${2#./}" e pattern IFS="$NL"
+  [ -n "$EXC_LIST" ] || return 1
+  for e in $EXC_LIST; do
+    case "$e" in "$type="*) ;; *) continue ;; esac
+    pattern="${e#*=}"
+    [ -n "$pattern" ] || continue
+    # in a case, * also covers /, so ** and * are equal here
+    # shellcheck disable=SC2254
+    case "$path" in $pattern) return 0 ;; esac
+  done
+  return 1
+}
+
+# Block thresholds: `seuils: <file>=N` sets the file's WARNING threshold to N. The
+# blocker threshold follows in the same ratio as the BUDGET.md defaults, rounded to the
+# integer.
+THR_A=0; THR_B=0
+thresholds_of() { # <key> <default warning> <default blocker>: sets THR_A and THR_B
+  local n="$2"
+  THR_A="$2"; THR_B="$3"
+  if list_value "$THR_LIST" "${1#./}"; then n="$VALUE"; fi
+  if [ "$n" != "$2" ] && [ "$2" -gt 0 ]; then
+    THR_A="$n"
+    THR_B=$(( ($3 * n + $2 / 2) / $2 ))
+  fi
+  return 0
+}
+
+# The two entry points for a caller that did not load the lists itself.
+conv_threshold() { # <file> <default>
+  [ "$CTX_LISTS_LOADED" -eq 1 ] || conv_lists_load
+  thresholds_of "$1" "$2" "$2"
+  echo "$THR_A"
   return 0
 }
 
 conv_exception() { # <type> <path>
-  local type="$1" path="${2#./}" e t pattern
-  while IFS= read -r e; do
-    [ -n "$e" ] || continue
-    t="$(printf '%s' "${e%%=*}" | _conv_trim)"
-    pattern="$(printf '%s' "${e#*=}" | _conv_trim)"
-    [ "$t" = "$type" ] || continue
-    [ -n "$pattern" ] || continue
-    # in a case, * also covers /, so ** and * are equivalent here
-    # shellcheck disable=SC2254
-    case "$path" in $pattern) return 0 ;; esac
-  done <<END
-$(_conv_entries exceptions)
-END
-  return 1
+  [ "$CTX_LISTS_LOADED" -eq 1 ] || conv_lists_load
+  exception_of "$1" "$2"
 }
 
 conv_log_format() {
@@ -624,4 +704,49 @@ ctx_days_since() { # <YYYY-MM-DD>
     ctx_days_between "$a" "$b"
   fi
   return 0
+}
+
+# --- YAML header of a markdown file ------------------------------------------
+# One reader for rules, agents and skills: the header is what sits between the first line
+# `---` and the next one. A file without it carries no key.
+fm_key() { # <file> <key>: code 0 if the file's YAML header carries the key
+  awk -v k="$2" 'NR == 1 { if ($0 !~ /^---[ \t\r]*$/) exit; inside = 1; next }
+       inside && /^---[ \t\r]*$/ { exit }
+       inside && index($0, k ":") == 1 { t = 1; exit }
+       END { exit t ? 0 : 1 }' "$1" 2>/dev/null
+}
+
+# Value of a key in a file's YAML header, without quotes. Empty if absent.
+fm_value() { # <file> <key>
+  awk -v k="$2" 'NR == 1 { if ($0 !~ /^---[ \t\r]*$/) exit; inside = 1; next }
+       inside && /^---[ \t\r]*$/ { exit }
+       inside && index($0, k ":") == 1 {
+         v = substr($0, length(k) + 2)
+         gsub(/"/, "", v); gsub(/\047/, "", v)
+         sub(/^[ \t]+/, "", v); sub(/[ \t\r]+$/, "", v)
+         print v; exit
+       }' "$1" 2>/dev/null
+  return 0
+}
+
+# --- project size ------------------------------------------------------------
+# One rule for ctx-init.sh and ctx-audit.sh: under 150 files petite, up to 600 moyenne,
+# beyond grande. The words are those of the convention block, they stay in French.
+CTX_SIZE_SMALL=150
+CTX_SIZE_LARGE=600
+size_name() { # <number of files>
+  if   [ "$1" -lt "$CTX_SIZE_SMALL" ]; then echo petite
+  elif [ "$1" -le "$CTX_SIZE_LARGE" ]; then echo moyenne
+  else echo grande; fi
+  return 0
+}
+
+# --- package manager built-ins -----------------------------------------------
+# A built-in subcommand of npm, pnpm, yarn or bun is not a script of package.json. One list
+# for ctx-truth.sh and check-refs.sh: two lists disagreed on `npm install`.
+pm_builtin() { # <subcommand>: code 0 if it is built into the package manager
+  case "$1" in
+    install|i|ci|add|remove|rm|update|up|upgrade|test|t|start|publish|exec|dlx|x|create|init|audit|outdated|list|ls|why|link|unlink|prune|store|fetch|import|rebuild|patch|env|setup|deploy|pack|pm|repl|build|info|config|cache|help|workspace|workspaces|global|set|get|login|logout|whoami|version|view|search) return 0 ;;
+  esac
+  return 1
 }

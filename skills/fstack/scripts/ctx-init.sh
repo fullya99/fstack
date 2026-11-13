@@ -135,9 +135,7 @@ detect_size() {
   # set -f: exclusions_prune returns patterns the shell must not expand. With pruning,
   # find does not descend into an engine Library/ or a node_modules.
   n="$(cd "$r" && set -f && find . $(exclusions_prune) -o -type f -print 2>/dev/null | wc -l | tr -d ' ')"
-  if   [ "$n" -lt 150 ]; then echo "petite $n"
-  elif [ "$n" -le 600 ]; then echo "moyenne $n"
-  else echo "grande $n"; fi
+  echo "$(size_name "$n") $n"
 }
 
 [ -n "$PROFILE" ] || PROFILE="$(detect_profile "$ROOT")"

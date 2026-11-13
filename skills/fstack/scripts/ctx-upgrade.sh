@@ -509,13 +509,8 @@ list_rules() {
   while IFS= read -r r; do
     [ -n "$r" ] || continue
     r="${r#./}"
-    if awk 'NR == 1 && $0 != "---" { exit 1 }
-            NR > 1 && $0 == "---" { exit f ? 0 : 1 }
-            /^globs:/ { f = 1 }
-            END { exit f ? 0 : 1 }' "$r" 2>/dev/null; then
-      if awk 'NR > 1 && $0 == "---" { exit }
-              /^paths:/ { f = 1 }
-              END { exit f ? 0 : 1 }' "$r" 2>/dev/null; then
+    if fm_key "$r" globs; then
+      if fm_key "$r" paths; then
         RULES_HAVE_PATHS="${RULES_HAVE_PATHS}${r}
 "
       else
@@ -670,9 +665,7 @@ list_agents() {
   while IFS= read -r a; do
     [ -n "$a" ] || continue
     name="$(basename "$a" .md)"
-    model="$(awk 'NR == 1 && $0 != "---" { exit }
-                   NR > 1 && $0 == "---" { exit }
-                   /^model:/ { sub(/^model:[ \t]*/, ""); gsub(/["'"'"'\r]/, ""); print; exit }' "$a")"
+    model="$(fm_value "$a" model)"
     reason=""
     case "$name" in syz-*|gz-*) reason="local profile ($name)" ;; esac
     if [ -n "$model" ] && model_pinned "$model"; then
