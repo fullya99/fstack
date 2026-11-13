@@ -122,7 +122,7 @@ graveyard that gets reread by mistake as a source.
 > **Not a source of truth.**
 ```
 
-The archive file name reuses the topic and the date, `archives/<YYYY-MM-DD>-<topic>.md`. If the
+The archive keeps its path under the month, `archives/<YYYY-MM>/<full original path>`. If the
 project already has its own naming convention in `archives/`, it wins.
 
 ---

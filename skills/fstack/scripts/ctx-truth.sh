@@ -4,13 +4,15 @@
 # against the repo. It reports, it fixes nothing.
 #
 # Usage:
-#   bash ctx-truth.sh [--root <path>] [--strict] [--json] [--info]
+#   bash ctx-truth.sh [--root <path>] [--strict] [--json] [--info] [--max <N>]
 #
 # --strict: exit with code 1 if a false claim remains (useful in CI).
 # --json  : a list of objects {"section":"truth","level","file","message"}, the line
 #           number at the head of the message.
 # --info  : also lists the claims to review (level info), cited mid-sentence or as a
 #           bare name, which do not count for --strict. --json keeps them.
+# --max   : lines printed in text mode, 60 by default, 0 for all. The total and the exit
+#           code count every claim, printed or not. --json is never cut.
 #
 # Files read: CLAUDE.md, AGENTS.md, the pillars, docs/**/*.md. Never archives/.
 # Outside code blocks and HTML comments, except directory trees, of which only the
@@ -36,6 +38,8 @@ ROOT=""
 STRICT=0
 JSON=0
 INFO=0
+# A docs tree full of false claims printed thousands of lines into the reader's context.
+MAX=60
 
 # Level of each family. A family too noisy in the field moves to `info` here,
 # without touching the rest of the script. Only `warning` counts for --strict.
@@ -54,7 +58,8 @@ while [ $# -gt 0 ]; do
     --strict)  STRICT=1; shift ;;
     --json)    JSON=1; shift ;;
     --info)    INFO=1; shift ;;
-    -h|--help) sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --max)     needs_value "$1" $#; needs_integer "$1" "$2"; MAX="$2"; shift 2 ;;
+    -h|--help) sed -n '2,31p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -1088,6 +1093,8 @@ level_of() { # <family>, with a ~ at the end when the claim is cited mid-sentenc
 
 NB_WARNINGS=0
 NB_INFOS=0
+NB_PRINTED=0
+NB_CUT=0
 FIRST=1
 if [ "$JSON" -eq 1 ]; then printf '['; fi
 while IFS="$SEP" read -r fam fic lig claim reason; do
@@ -1101,9 +1108,15 @@ while IFS="$SEP" read -r fam fic lig claim reason; do
     if [ "$FIRST" -eq 1 ]; then printf '\n'; FIRST=0; else printf ',\n'; fi
     printf '  {"section":"truth","level":"%s","file":"%s","message":"%s"}' "$lvl" "$fjs" "$msg"
   else
+    if [ "$lvl" != warning ] && [ "$INFO" -eq 0 ]; then continue; fi
+    if [ "$MAX" -gt 0 ] && [ "$NB_PRINTED" -ge "$MAX" ]; then
+      NB_CUT=$((NB_CUT + 1))
+      continue
+    fi
+    NB_PRINTED=$((NB_PRINTED + 1))
     if [ "$lvl" = warning ]; then
       printf '%s:%s  %s  %s\n' "$fic" "$lig" "$claim" "$reason"
-    elif [ "$INFO" -eq 1 ]; then
+    else
       printf '%s:%s  %s  %s (info)\n' "$fic" "$lig" "$claim" "$reason"
     fi
   fi
@@ -1111,6 +1124,9 @@ done < "$SUMMARY"
 if [ "$JSON" -eq 1 ]; then
   if [ "$FIRST" -eq 1 ]; then printf ']\n'; else printf '\n]\n'; fi
 else
+  if [ "$NB_CUT" -gt 0 ]; then
+    printf '... %s more line(s) not printed. Rerun with --max 0, or --json, to see them all.\n' "$NB_CUT"
+  fi
   if [ "$NB_INFOS" -gt 0 ]; then
     if [ "$INFO" -eq 1 ]; then
       printf 'Total: %s false claim(s), %s to review (info).\n' "$NB_WARNINGS" "$NB_INFOS"

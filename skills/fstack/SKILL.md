@@ -113,7 +113,6 @@ its done criterion: `fstack:explorer`, `tester`, `runner`, `builder`, `researche
 - Nothing true is lost. What leaves a surface goes to `archives/` with its reason, never a silent deletion.
 - No commit or push without the operator, no secret in a tracked file.
 - `archives/` is only read through `ctx-archaeology.sh`.
-- Hub MCP speeds things up, it is never a prerequisite.
 - No doc written from an assumption, no known false claim left for later.
 - The language follows `style-redaction`, otherwise the one declared by the `contexte:convention` block.
 
