@@ -11,8 +11,9 @@ Style: load `style-redaction` before writing. If it is missing, the prose follow
 declared by `langue:` in the `contexte:convention` block, a direct tone, no phrasing that smells
 of generated text.
 
-Without the kit, do `references/MODE-SETUP.md` then come back here, without asking. For a simple
-trim, phases 0, 1, 5 and 8 are enough.
+Without the kit, do `references/MODE-SETUP.md` then come back here, without asking. A trim asked
+on its own, with no work done this session, runs phases 0, 1, 5 and 8, plus the mechanical pass
+of phase 4.
 
 ## Phase 0. Frame and measure
 
@@ -28,10 +29,20 @@ bash "$SKILL/scripts/ctx-audit.sh" --budget
    debriefed separately and the parent points to it. A folder that carries only a `CODEMAP.md` is a
    zone, it is updated here. Section 1b of the audit lists them.
 3. **Budget.** Section 10 says what overflows, phase 5 handles it. A blocker is not postponed.
-4. **Proportion.** Small session: short CHANGELOG, TODOS, and always phases 4 and 5. Substantial
-   session: all phases. State the plan in one line, then execute.
+4. **Proportion.** The project first, then the session. State the plan in one line, then execute.
 
-**Observable**: the list of touched levels is written, and the `--budget` output is read.
+| What `--budget` and the session say | Path |
+|---|---|
+| size `petite` (under 150 files) | short path: phases 0, 1, 2, 6, 7 and 8. Phase 3 only for a page that exists and was touched, phase 4 as its mechanical pass alone, phase 5 only if `--budget` printed a `[!]` or a `[!!]` |
+| other sizes, small session | short CHANGELOG, TODOS, and always phases 4 and 5 |
+| other sizes, substantial session | all phases |
+
+The short path loads neither `references/ARCHIVING.md` nor `references/BUDGET.md` unless a file
+became false or a threshold is crossed. A project that grew past 150 files leaves it by itself,
+the measure is redone at each debrief.
+
+**Observable**: the list of touched levels is written, the `--budget` output is read, and the
+path taken is named.
 
 ## Reading a check without losing its code
 
@@ -110,8 +121,9 @@ structuring decision) is in `references/DOCS-SYSTEM.md`. Update `docs/README.md`
 
 ## Phase 4. Purge the obsolete to `archives/`
 
-Never skipped. Go over pages, procedures, scripts, plans and abandoned proposals. Decision tree and
-header in `references/ARCHIVING.md`.
+Never skipped. On the short path of phase 0 it is the mechanical pass below and nothing else,
+unless that pass or phase 1 shows a file that became false. Otherwise go over pages, procedures,
+scripts, plans and abandoned proposals. Decision tree and header in `references/ARCHIVING.md`.
 
 ```bash
 bash "$SKILL/scripts/ctx-archive.sh" --verify <path>

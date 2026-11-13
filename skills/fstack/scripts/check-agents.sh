@@ -117,9 +117,10 @@ check_file() { # <file>
     if in_list "$val" "$list"; then
       note TRUE "$f" "$key" "$val"
     elif [ "$key" = "model" ]; then
-      # A full identifier is allowed besides the aliases.
+      # A full identifier is read by the harness, so the key is valid. It is also frozen:
+      # ctx-audit.sh warns on it, and this line says the same thing instead of a bare TRUE.
       if grep -qE '^claude-[a-z0-9.-]+$' <<<"$val"; then
-        note TRUE "$f" model "$val, full identifier"
+        note TRUE "$f" model "$val, valid but frozen identifier: an alias follows the latest version"
       else
         note FALSE "$f" model "\"$val\" not in the list. Allowed: $list, or a claude-* identifier"
       fi

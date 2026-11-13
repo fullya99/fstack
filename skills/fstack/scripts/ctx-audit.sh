@@ -29,8 +29,8 @@ JSON=0
 
 while [ $# -gt 0 ]; do
   case "$1" in
-    --root)       ROOT="${2:-}"; shift 2 ;;
-    --staleness)  STALENESS="${2:-120}"; shift 2 ;;
+    --root)       needs_value "$1" $#; ROOT="$2"; shift 2 ;;
+    --staleness)  needs_value "$1" $#; needs_integer "$1" "$2"; STALENESS="$2"; shift 2 ;;
     --strict)     STRICT=1; shift ;;
     --budget)     BUDGET_ONLY=1; shift ;;
     --json)       JSON=1; shift ;;
@@ -45,6 +45,7 @@ if [ -z "$ROOT" ]; then
   ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
   ROOT_INFERRED=1
 fi
+[ -d "$ROOT" ] || { echo "Root not found: $ROOT" >&2; exit 2; }
 ROOT="$(cd "$ROOT" && pwd)"
 cd "$ROOT"
 
@@ -830,6 +831,12 @@ if [ -n "$COMPETING" ]; then
   done
 fi
 
+# A block opened and never closed: every key read after it is doubtful, the reader takes the
+# rest of the file for the block.
+if conv_block_unclosed; then
+  block "the contexte:convention block is never closed (no --> after it). Its keys cannot be trusted: close it" "$(conv_find)"
+fi
+
 # Block version. A block without a `version:` line or in an old version comes from an older
 # skill: the UPGRADE mode of the skill fixes it. With no block at all, section 1 says so and
 # ctx-init.sh adds it, there is nothing to upgrade.
@@ -1347,8 +1354,18 @@ fi
 echo
 echo "9. Secrets"
 SEC=9
+# Outside a git repo `git grep` reads nothing: say so instead of a green that looked at nothing.
+IN_GIT=0
+if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then IN_GIT=1; fi
+# The skip is on the path alone, and only for a skill's own templates/ and references/: a
+# secret under src/templates/, or a line that merely mentions "references/", is still seen.
 SUSPECT="$(git grep -InE '(api[_-]?key|secret|token|password|passwd)[[:space:]]*[:=][[:space:]]*["'"'"'][A-Za-z0-9_/+-]{16,}' \
-           -- . 2>/dev/null | grep -v -E '(\.example|\.sample|templates/|references/)' || true)"
+           -- . 2>/dev/null | awk -F: '
+             { p = $1 }
+             p ~ /\.(example|sample)$/ || p ~ /\.(example|sample)\./ { next }
+             p ~ /(^|\/)skills\/[^\/]+\/(templates|references)\// { next }
+             p ~ /^(templates|references)\// { next }
+             { print }' || true)"
 # Two judgments are not redone at every audit: the paths of `exceptions: secret=<path>`,
 # and the obvious test value in a test file (fixture of a leak scanner).
 FILTERED=""
@@ -1366,6 +1383,8 @@ if [ -n "$FILTERED" ]; then
   FIRST="$(printf '%s' "$FILTERED" | sed -n '1,5p' | cut -d: -f1 | sort -u | tr '\n' ',' | sed 's/,$//; s/,/, /g')"
   warn "values that look like secrets in tracked files: $FIRST" "${FIRST%%,*}"
   printf '%s' "$FILTERED" | sed -n '1,5p' | sed 's/^/       /'
+elif [ "$IN_GIT" -eq 0 ]; then
+  info "not a git repo, tracked files cannot be listed: secrets not checked"
 else
   ok "nothing suspect in tracked files"
 fi
@@ -2171,7 +2190,7 @@ if [ -d .claude/agents ]; then
     if [ -z "$m" ]; then
       bad=$((bad + 1))
       warn "$a: no model:, the agent inherits the main session's model, often Opus. Set an alias: haiku, sonnet or opus" "$a"
-    elif grep -qiE 'claude-.*[0-9]|anthropic\.claude' <<<"$m"; then
+    elif model_pinned "$m"; then
       bad=$((bad + 1))
       case "$m" in
         *[Hh]aiku*) al=haiku ;;

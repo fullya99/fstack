@@ -18,6 +18,10 @@
 # to see the rest.
 set -euf
 
+# Shared library, loaded before the cd to the root.
+# shellcheck source=ctx-common.sh
+. "$(dirname "$0")/ctx-common.sh"
+
 ROOT=""
 PATTERN=""
 FILE=""
@@ -27,11 +31,11 @@ CONTEXT=2
 
 while [ $# -gt 0 ]; do
   case "$1" in
-    --root)     ROOT="${2:-}"; shift 2 ;;
+    --root)     needs_value "$1" $#; ROOT="$2"; shift 2 ;;
     --list)    LIST=1; shift ;;
-    --file)  FILE="${2:-}"; shift 2 ;;
-    --max)      MAX="${2:-20}"; shift 2 ;;
-    --context) CONTEXT="${2:-2}"; shift 2 ;;
+    --file)  needs_value "$1" $#; FILE="$2"; shift 2 ;;
+    --max)      needs_value "$1" $#; needs_integer "$1" "$2"; MAX="$2"; shift 2 ;;
+    --context) needs_value "$1" $#; needs_integer "$1" "$2"; CONTEXT="$2"; shift 2 ;;
     -h|--help)  sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*)         echo "Unknown option: $1" >&2; exit 2 ;;
     *)          PATTERN="$1"; shift ;;
@@ -46,7 +50,12 @@ cd "$ROOT"
 
 # The archives directory is declared in the contexte:convention block, otherwise it is
 # archives/ by default.
-ARCHIVES="$(grep -m1 '^archives:' CODEMAP.md 2>/dev/null | sed 's/^archives: *//;s|/*$||' || true)"
+# Read through the shared reader: the block may live in CLAUDE.md or AGENTS.md, and a line
+# `archives:` outside the block is prose.
+ARCHIVES="$(conv_read archives | sed 's|/*$||')"
+case "$ARCHIVES" in
+  aucune|none) echo "This project declares no archives directory. Nothing to dig into." >&2; exit 1 ;;
+esac
 [ -n "$ARCHIVES" ] || ARCHIVES="archives"
 [ -d "$ARCHIVES" ] || { echo "No archives directory ($ARCHIVES/). Nothing to dig into." >&2; exit 1; }
 

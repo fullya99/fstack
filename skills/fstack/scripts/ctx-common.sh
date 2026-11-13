@@ -27,14 +27,52 @@
 #   ctx_today            today's date YYYY-MM-DD, or $CTX_TODAY when it is set (tests)
 #   ctx_epoch <YYYY-MM-DD>    seconds since 1970, BSD first then GNU, nothing if unreadable
 #   ctx_days_since <date>   days between <date> and ctx_today, nothing if unreadable
+#   needs_value <opt> <$#>    exits 2 with a message when an option has no value
+#   needs_integer <opt> <v>   exits 2 with a message when <v> is not a whole number
+#   model_pinned <value>      code 0 if a `model:` value pins an identifier instead of an alias
+#   conv_block_unclosed       code 0 if the block is opened and never closed
 #
-# Functions always return 0 except conv_exception and scripts_version, so they do not
-# kill a caller running under set -e.
+# Functions always return 0 except conv_exception, scripts_version, model_pinned and
+# conv_block_unclosed, so they do not kill a caller running under set -e.
 
 CTX_VERSION=5
 
 _ctx_root() {
   printf '%s\n' "${CTX_ROOT:-.}"
+}
+
+# An option with a value but no value: clear message and code 2, not a silent exit.
+needs_value() { # <option> <number of remaining arguments, option included>
+  if [ "$2" -lt 2 ]; then
+    echo "$1 expects a value" >&2
+    exit 2
+  fi
+}
+
+# A numeric option given a word would make its check vanish without a message.
+needs_integer() { # <option> <value>
+  case "$2" in
+    ''|*[!0-9]*) echo "$1 expects a whole number, got: $2" >&2; exit 2 ;;
+  esac
+}
+
+# One rule for every script: a `model:` value that pins a dated identifier instead of an alias.
+model_pinned() { # <value of the model field>
+  case "$1" in
+    claude-*|*anthropic*|*-[0-9]*) return 0 ;;
+  esac
+  return 1
+}
+
+# Code 0 if the convention block is opened and never closed. Its keys are then unreliable:
+# the reader would take the rest of the file for the block.
+conv_block_unclosed() {
+  local f
+  f="$(conv_find)"
+  [ -n "$f" ] || return 1
+  awk '/<!-- contexte:convention/ { if ($0 ~ /contexte:convention.*-->/) exit; inside=1; next }
+       inside && /-->/ { closed=1; exit }
+       END { exit (inside && !closed) ? 0 : 1 }' "$f"
 }
 
 # Convention block: the lines between the opening and the closing marker. After conv_load,

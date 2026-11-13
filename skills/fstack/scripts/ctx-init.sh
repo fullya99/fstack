@@ -27,9 +27,9 @@ WITH_CLAUDE=0
 
 while [ $# -gt 0 ]; do
   case "$1" in
-    --root)        ROOT="${2:-}"; shift 2 ;;
-    --profile)      PROFILE="${2:-}"; shift 2 ;;
-    --zone)        ZONE="${2:-}"; shift 2 ;;
+    --root)        needs_value "$1" $#; ROOT="$2"; shift 2 ;;
+    --profile)      needs_value "$1" $#; PROFILE="$2"; shift 2 ;;
+    --zone)        needs_value "$1" $#; ZONE="$2"; shift 2 ;;
     --dry-run)     DRY=1; shift ;;
     --with-claude) WITH_CLAUDE=1; shift ;;
     -h|--help)

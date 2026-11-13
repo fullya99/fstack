@@ -148,9 +148,13 @@ check_command() { # <line> <full command>
       target="$sub"
       [ "$sub" = "run" ] && target="$third"
       case "$target" in ""|-*) return 0 ;; esac
-      case "$target" in
-        install|ci|test|start|init|create|publish|audit) : ;;
-      esac
+      # A built-in subcommand of the package manager is not a script of package.json. Same
+      # list as ctx-truth.sh: the two must not disagree on the same line.
+      if [ "$sub" != "run" ]; then
+        case "$sub" in
+          install|i|ci|add|remove|rm|update|up|upgrade|test|t|start|publish|exec|dlx|x|create|init|audit|outdated|list|ls|why|link|unlink|prune|store|fetch|import|rebuild|patch|env|setup|deploy|pack|pm|repl|build|info|config|cache|help|workspace|workspaces|global|set|get|login|logout|whoami|version|view|search) return 0 ;;
+        esac
+      fi
       if [ ! -f "$ROOT/package.json" ]; then
         note FALSE command "$ln" "$tool $sub $third" "no package.json at the root"
       elif npm_script "$target"; then

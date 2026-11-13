@@ -59,14 +59,6 @@ usage() {
   awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"
 }
 
-# An option with a value but no value: clear message and code 2, not a silent exit.
-needs_value() { # <option> <number of remaining arguments, option included>
-  if [ "$2" -lt 2 ]; then
-    echo "$1 expects a value" >&2
-    exit 2
-  fi
-}
-
 while [ $# -gt 0 ]; do
   case "$1" in
     --root)    needs_value "$1" $#; ROOT="$2"; shift 2 ;;

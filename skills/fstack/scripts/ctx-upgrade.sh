@@ -664,12 +664,6 @@ rewrite_names
 
 # --- local agent profiles -----------------------------------------------------
 LOCAL_AGENTS=""
-model_pinned() { # <value of the model field>
-  case "$1" in
-    claude-*|*anthropic*|*-[0-9]*) return 0 ;;
-  esac
-  return 1
-}
 list_agents() {
   local a name model reason
   [ -d .claude/agents ] || return 0
