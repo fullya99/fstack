@@ -28,7 +28,9 @@
 # an uninitialized submodule, and what `exceptions: verite=<pattern>` (or
 # `lien=<pattern>`) covers in the contexte:convention block.
 #
-# Output: file:line  claim  reason, then a total.
+# Output: file:line  claim  reason, then a total and a "Checked:" line giving how many
+# paths, options, commands and counts were confronted with the repo, and saying that
+# behaviour claims are not covered. Text mode only, --json has no total.
 set -euf
 
 # Shared library, loaded before the cd to the root.
@@ -386,6 +388,11 @@ path_shape() { # <path normalise>
 # Sets SCRIPT_RESOLVED when the cited path exists and is a script.
 SCRIPT_RESOLVED=""
 POS_SPAN="m"
+# Claims actually confronted with the repo, one counter per family, for the closing line.
+N_PATH=0
+N_OPTION=0
+N_COMMAND=0
+N_COUNT=0
 check_path() { # <doc> <line> <jeton raw>
   check_path_body "$@"
   IGN_KEY=""
@@ -406,6 +413,7 @@ check_path_body() { # <doc> <line> <jeton raw>
   if submodule_empty "${t%/}"; then return 0; fi
 
   if resolve "$docdir" "$t"; then
+    N_PATH=$((N_PATH + 1))
     if [ -f "$RES" ] && script_ext "${RES##*/}"; then SCRIPT_RESOLVED="$RES"; fi
     return 0
   fi
@@ -446,6 +454,9 @@ check_path_body() { # <doc> <line> <jeton raw>
       esac
       ;;
   esac
+  # Counted here, once the paths that point outside the repo are set aside: from this line
+  # on the path gets a verdict.
+  N_PATH=$((N_PATH + 1))
   # A span cited mid-sentence, or a bare name, gets reread: we report it as info,
   # unless the file exists elsewhere under the same name, proof that it was moved.
   if [ "$POS_SPAN" != "s" ] || [ "$shape" = nu ]; then tilde="~"; fi
@@ -539,6 +550,7 @@ END_LIST
 
 check_option() { # <doc> <line> <script> <option> <explicit>
   local doc="$1" line="$2" script="$3" opt="$4" explicit="${5:-0}" f dscdir tilde=""
+  N_OPTION=$((N_OPTION + 1))
   if ! option_present "$script" "$opt"; then
     if [ "$explicit" -eq 0 ]; then
       case "$script" in */*) dscdir="${script%/*}" ;; *) dscdir="." ;; esac
@@ -583,6 +595,7 @@ check_command() { # <doc> <line> <tool> <target> <text>
   local doc="$1" line="$2" tool="$3" target="$4" text="$5"
   case "$target" in ''|-*|*[!A-Za-z0-9_:.-]*) return 0 ;; esac
   case "$target" in *.*) return 0 ;; esac
+  N_COMMAND=$((N_COMMAND + 1))
   case "$tool" in
     make)
       if [ -z "$MAKEFILES" ]; then
@@ -767,6 +780,7 @@ check_count() { # <doc> <line> <number> <name> <dir>
     if [ "$docdir" != "." ] && [ -d "$docdir/$d" ]; then d="$docdir/$d"; else return 0; fi
   fi
   if submodule_empty "$d"; then return 0; fi
+  N_COUNT=$((N_COUNT + 1))
   actual="$(count_files "$d" "$name")"
   if [ "$actual" -ne "$number" ]; then
     flag count "$doc" "$line" "$number $rawname (\`$d/\`)" "the directory has $actual" "$d" "$d/"
@@ -1136,6 +1150,8 @@ else
   else
     printf 'Total: %s false claim(s).\n' "$NB_WARNINGS"
   fi
+  printf 'Checked: %s path(s), %s option(s), %s command(s), %s count(s). Behaviour claims are not covered: that is the adversarial review of the debrief.\n' \
+    "$N_PATH" "$N_OPTION" "$N_COMMAND" "$N_COUNT"
 fi
 
 if [ "$STRICT" -eq 1 ] && [ "$NB_WARNINGS" -gt 0 ]; then exit 1; fi

@@ -17,7 +17,7 @@ not exist.**
 ```
 
 - Works on any project: app, library, monorepo, game, infra, data, docs-only.
-- Six commands, seven agent profiles, one startup hook.
+- Seven commands, seven agent profiles, one startup hook.
 - Plain Bash and git scripts. No MCP server, no database, no network call.
 - Never commits or pushes without your go-ahead. Nothing true is lost.
 
@@ -131,7 +131,7 @@ That is the whole loop. Everything else is there when you need it.
 /reload-plugins
 ```
 
-This gives you the skill, the six `/fstack:*` commands, the seven agent profiles and the startup
+This gives you the skill, the seven `/fstack:*` commands, the seven agent profiles and the startup
 hook. Check it with:
 
 ```bash
@@ -241,6 +241,7 @@ appears later, an `@AGENTS.md` import links the two.
 | [`/fstack:brief`](#fstackbrief) | at the start of a session | `open [entry]`, `prompt`, or a topic |
 | [`/fstack:check`](#fstackcheck) | when `CLAUDE.md` or `AGENTS.md` feels wrong or long | a file or folder, optional |
 | [`/fstack:upgrade`](#fstackupgrade) | after a plugin update, or on an old convention | a project root, optional |
+| [`/fstack:feedback`](#fstackfeedback) | when fstack got in your way and you want to tell the maintainer | a note, optional, or `draft` |
 
 Memory aid: you get a **brief** when you arrive, you give a **debrief** when you leave.
 
@@ -380,6 +381,30 @@ What the script does on its own, and what it leaves to you:
 
 Run it again after each plugin update. On a project already at version 5, the block stays as is and
 only the newer moves apply. Nothing to do means no effect.
+
+### `/fstack:feedback`
+
+Turns a session of fstack use into an issue for the maintainer, without leaking your project.
+
+1. The agent rereads the session and collects the header facts with `ctx-feedback.sh --context`
+   (fstack version, OS, bash, git, convention version, profile, file count).
+2. It writes a draft outside your repo. Each point is numbered and marked `(measured)` or
+   `(deduced, not run)`. Your project is described by type and size, never by name.
+3. `ctx-feedback.sh --check` flags emails, IPs, home paths, secrets, hosts, user names, project
+   names and URLs. Each flagged line is rewritten or justified. The filter cannot know a client
+   name or an internal product name, so you read the draft too.
+4. You see the whole draft and the public repository it goes to. Nothing is sent without your
+   explicit yes, and an edited draft needs a new one.
+5. The agent looks for a duplicate, then opens the issue with `gh`, or hands you the draft and
+   the address `https://github.com/fullya99/fstack/issues/new` if `gh` is missing.
+
+```
+/fstack:feedback
+/fstack:feedback the audit said TODOS.md has no resume block
+/fstack:feedback draft         # stop at the draft, send nothing
+```
+
+It edits no file of your project and does not replace a debrief.
 
 ---
 

@@ -48,6 +48,12 @@ Project size, counted in files outside `.git`, dependencies, builds, `archives/`
 | medium | 150 to 600 | zones where the root CODEMAP overflows |
 | large | > 600 | zones from SETUP, the root CODEMAP is an index |
 
+A top-level folder with no text file (disk images, ISOs, downloaded binaries) is left out of the
+count, as it is not a zone. It is found by name first: one file with a known text extension keeps
+the folder, as does any folder under 5 files. Only files of unknown extension are read, the first
+512 bytes for a NUL byte, at most 200 per folder. `ctx-audit.sh` and `ctx-init.sh` share this rule
+(`binary_dirs` in `ctx-common.sh`) and give the same count.
+
 **Warning**: handle at this debrief, or a dated task in TODOS, once only. A warning that comes back
 at the next debrief becomes a blocker. **Blocker**: the debrief is not finished while this file
 exceeds this threshold.

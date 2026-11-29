@@ -742,6 +742,114 @@ size_name() { # <number of files>
   return 0
 }
 
+# --- top-level folders with no text file ---------------------------------------
+# One rule for ctx-init.sh and ctx-audit.sh, so both count the same files. A top-level
+# folder with no text file in it (virtual disks, ISOs, downloaded binaries) is context for
+# nobody: it counts neither in the size nor as a zone. The test stays cheap on a folder of
+# several GB. A folder under 5 files is kept. A file with a known text extension, found by
+# NAME in the whole folder, keeps it. Only the files of unknown extension are then read, the
+# first 512 bytes for a NUL byte, never a whole file, and at most 200 per folder.
+# Run from the project root, after exclusions_load. `<docs name>` and `<archives name>` are
+# the declared folders to skip, with .*, docs and archives. Prints one `name<TAB>files` line
+# per binary folder, the count being every file of the folder outside the pruned ones.
+binary_dirs() { # [<docs name> [<archives name>]]
+  (
+    set -f
+    local d n res first rest total found tab nl f nul txt
+    tab="$(printf '\t')"
+    nl='
+'
+    # The pruning words carry wildcards and must split: set -f above keeps them literal.
+    # shellcheck disable=SC2046,SC2119
+    while IFS= read -r d; do
+      [ -n "$d" ] || continue
+      n="${d#./}"
+      case "$n" in .*|docs|archives) continue ;; esac
+      [ -z "${1:-}" ] || [ "$n" != "$1" ] || continue
+      [ -z "${2:-}" ] || [ "$n" != "$2" ] || continue
+      [ -f "$d/CODEMAP.md" ] && continue
+      res="$(find "$d" $(exclusions_prune) -o -type f -print 2>/dev/null | awk '
+        BEGIN {
+          t = "\\.(md|txt|sh|bash|ps1|psm1|py|rb|pl|js|mjs|cjs|ts|tsx|jsx|json|yml|yaml|toml|ini|cfg|conf|xml|html|htm|css|svg|csv|tsv|sql|go|rs|c|h|cpp|java|kt|swift|php|tf|log|env|lock)$"
+          b = "\\.(iso|img|vhd|vhdx|vmdk|vdi|qcow2|bin|exe|dll|so|dylib|zip|gz|tgz|bz2|xz|7z|rar|tar|png|jpg|jpeg|gif|webp|mp3|mp4|mkv|avi|mov|wav|pdf|woff|woff2|ttf|otf|msi|dmg|pkg|deb|rpm|wim|ova|ovf)$"
+        }
+        { total++; name = $0; sub(/.*\//, "", name); name = tolower(name)
+          if (name ~ t) found = 1
+          else if (name !~ b && nu < 200) u[++nu] = $0 }
+        END { print total + 0, found + 0; for (i = 1; i <= nu; i++) print u[i] }')"
+      first="${res%%"$nl"*}"
+      rest=""
+      case "$res" in *"$nl"*) rest="${res#*"$nl"}" ;; esac
+      total="${first% *}"; found="${first#* }"
+      [ "$total" -ge 5 ] || continue
+      [ "$found" -eq 0 ] || continue
+      txt=0
+      while IFS= read -r f; do
+        [ -n "$f" ] || continue
+        [ -f "$f" ] || { txt=1; break; }
+        nul="$(head -c 512 "$f" 2>/dev/null | LC_ALL=C tr -cd '\000' | wc -c | tr -d ' ')"
+        if [ "$nul" -eq 0 ]; then txt=1; break; fi
+      done <<EOT
+$rest
+EOT
+      [ "$txt" -eq 0 ] || continue
+      printf '%s%s%s\n' "$n" "$tab" "$total"
+    done <<EOT
+$(find . -mindepth 1 -maxdepth 1 $(exclusions_prune) -o -type d -print 2>/dev/null | sort)
+EOT
+    return 0
+  )
+  return 0
+}
+
+# --- a name cited in a text ---------------------------------------------------
+# Code 0 if <name> is cited in <text> as a whole name, not as a piece of another one: `a.sh`
+# is not cited by `data.sh`. Before it, a line start or a character that is not a letter, a
+# digit, `_`, `-` or `.` (a `/` is accepted). After it, a line end or a non-alphanumeric.
+cited_by_name() { # <text> <name>
+  local rest="$1" s="$2" before after prev nxt
+  [ -n "$s" ] || return 1
+  prev='
+'
+  while :; do
+    case "$rest" in *"$s"*) ;; *) return 1 ;; esac
+    before="${rest%%"$s"*}"
+    after="${rest#*"$s"}"
+    [ -z "$before" ] || prev="${before: -1}"
+    nxt="${after:0:1}"
+    case "$prev" in
+      [[:alnum:]]|_|-|.) ;;
+      *) case "$nxt" in [[:alnum:]]) ;; *) return 0 ;; esac ;;
+    esac
+    rest="$after"
+    prev="${s: -1}"
+  done
+}
+
+# --- pages never reviewed -----------------------------------------------------
+# An ADR is never redated, it is superseded: it does not go through the review.
+page_is_adr() { # <path>: code 0 for a page of an ADR folder
+  case "$1" in */decisions/*|decisions/*|*/adr/*|adr/*) return 0 ;; esac
+  return 1
+}
+
+# The audit line for the pages with no `reviewed on` date, names included: the debrief hands
+# them to the reviewer. <count> <paths, one per line>: at most five names, then `and N more`.
+unreviewed_line() {
+  local n="$1" names="$2" shown="" k=0 p
+  while IFS= read -r p; do
+    [ -n "$p" ] || continue
+    k=$((k + 1))
+    [ "$k" -le 5 ] || break
+    shown="${shown:+$shown, }$p"
+  done <<EOT
+$names
+EOT
+  [ "$n" -le 5 ] || shown="$shown and $((n - 5)) more"
+  printf '%s page(s) never reviewed: they go through the adversarial review at the next debrief (%s)\n' "$n" "$shown"
+  return 0
+}
+
 # --- package manager built-ins -----------------------------------------------
 # A built-in subcommand of npm, pnpm, yarn or bun is not a script of package.json. One list
 # for ctx-truth.sh and check-refs.sh: two lists disagreed on `npm install`.

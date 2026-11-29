@@ -47,7 +47,8 @@ fi
 [ -n "$CM_DATE" ] && info "CODEMAP dated $CM_DATE" || warn "CODEMAP.md without an update date"
 
 if [ -f TODOS.md ]; then
-  if grep -qiE "$RE_RESUME" TODOS.md; then
+  # A heading is enough, with the same pattern as section 10: "État de reprise" has no article.
+  if grep -qiE "$RE_RESUME" TODOS.md || grep -qiE "^## .*($RE_BLOCK)" TODOS.md; then
     # The block date, from the heading that contains "resume" to the next heading: a date at
     # the top of the file or of a higher section is not the state's.
     TD_DATE="$(awk -v re="$RE_BLOCK" '/^## /{ if (inside) exit; if (tolower($0) ~ re) inside=1 } inside{print}' TODOS.md \

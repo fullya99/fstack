@@ -67,7 +67,10 @@ imported as is. These are root-relative globs, separated by commas:
 `ignorer: projets/*/context-input/**, legacy/old.sh`. A glob ending in `/**`, `/*` or `/` skips the
 folder's content, `**/x` means `x` at any depth, any other glob skips the targeted path. A glob
 containing a space is ignored. These files count neither in the project size nor in the checks of
-the audit, `ctx-truth.sh`, `ctx-init.sh` and `ctx-upgrade.sh`.
+the audit, `ctx-truth.sh`, `ctx-init.sh` and `ctx-upgrade.sh`. The line `ignorer: <folder>/**`
+that the audit proposes for a top-level folder with no text file is optional: the size already
+leaves that folder out, in the audit and in `ctx-init.sh`. Add it only to skip the folder in every
+other check.
 
 A pruning is always named: section 10 of the audit says in one line what `ignorer:` skipped, with
 the file count, what each recognized engine pruned and the folders pruned by `CACHEDIR.TAG`.

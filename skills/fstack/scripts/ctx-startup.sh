@@ -16,7 +16,10 @@
 #   --data <folder>    plugin data folder, else $CLAUDE_PLUGIN_DATA, else for a requested write or read
 #                      $XDG_STATE_HOME/fstack, else ~/.local/state/fstack (never the repo)
 #
-# It never blocks a session: exit code 0 in all cases, read-only on the project.
+# It never blocks a session: the hook exits 0 in all cases, read-only on the project.
+# A requested command (--write-marker, --write-brief, --read-brief, --list-briefs, --settle)
+# exits 4 when it could not do what was asked: no git repository, no commit for the marker,
+# folder missing or not writable, entry not found. An empty queue is an answer, it exits 0.
 # What Claude Code does with the output: the stdout text of a SessionStart hook enters
 # Claude's context, which sees it and can relay it. Nothing is written on stderr.
 #
@@ -62,6 +65,11 @@ line() { # <text>: adds a line to the output
 "
   return 0
 }
+
+# A requested write or read that did not happen: said in one line, and exit code 4, so a
+# caller that reads the code does not take it for a success. The hook never comes here.
+RC=0
+undone() { RC=4; line "$@"; }
 
 # Stable project name for the marker.
 project_name() { # <root>
@@ -159,12 +167,12 @@ migrate_data() { # <root> <data>
 write_marker() { # <root> <data>
   local root="$1" data="$2" dest commit
   if [ -z "$data" ]; then
-    line "Debrief marker not written: CLAUDE_PLUGIN_DATA is missing. The debrief mode passes it with --data."
+    undone "Debrief marker not written: CLAUDE_PLUGIN_DATA is missing. The debrief mode passes it with --data."
     return 0
   fi
   commit="$(git -C "$root" rev-parse -q --verify HEAD 2>/dev/null || true)"
   if [ -z "$commit" ]; then
-    line "Debrief marker not written: no commit in this repository."
+    undone "Debrief marker not written: no commit in this repository."
     return 0
   fi
   dest="$data/markers/$(project_name "$root")"
@@ -173,7 +181,7 @@ write_marker() { # <root> <data>
           "$(dirty_count "$root")" "$(ctx_today)" > "$dest" 2>/dev/null; then
     line "Debrief marker written: commit $(printf '%s' "$commit" | cut -c1-7)."
   else
-    line "Debrief marker not written: $data/markers is not writable."
+    undone "Debrief marker not written: $data/markers is not writable."
   fi
   return 0
 }
@@ -396,11 +404,11 @@ write_brief() { # <root> <data> <plan> <after>: the prompt arrives on stdin
     line "Restart prompt truncated to 20,000 characters: shorten it, the end is lost."
   fi
   if [ -z "$data" ]; then
-    line "Restart prompt not stored: CLAUDE_PLUGIN_DATA is missing. It stays in the chat."
+    undone "Restart prompt not stored: CLAUDE_PLUGIN_DATA is missing. It stays in the chat."
     return 0
   fi
   if [ -z "$(printf '%s' "$content" | tr -d '[:space:]')" ]; then
-    line "Restart prompt not stored: nothing received on stdin."
+    undone "Restart prompt not stored: nothing received on stdin."
     return 0
   fi
   name=handover
@@ -409,12 +417,12 @@ write_brief() { # <root> <data> <plan> <after>: the prompt arrives on stdin
     plan="${plan#./}"
     case "$plan" in
       /*|*..*|*[!A-Za-z0-9._/-]*)
-        line "Plan prompt not stored: the path $plan must be relative to the project, with no space or '..'."
+        undone "Plan prompt not stored: the path $plan must be relative to the project, with no space or '..'."
         return 0
         ;;
     esac
     if [ ! -f "$root/$plan" ]; then
-      line "Plan prompt not stored: $plan not found in the project. Write the plan before its prompt."
+      undone "Plan prompt not stored: $plan not found in the project. Write the plan before its prompt."
       return 0
     fi
   fi
@@ -422,7 +430,7 @@ write_brief() { # <root> <data> <plan> <after>: the prompt arrives on stdin
   [ -n "$plan" ] && name="$(plan_name "$dir" "$plan")"
   dest="$dir/$name.md"
   if ! mkdir -p "$dir" 2>/dev/null; then
-    line "Restart prompt not stored: $dir is not writable."
+    undone "Restart prompt not stored: $dir is not writable."
     return 0
   fi
   # A rewritten plan keeps its place in the queue, a new one takes the next.
@@ -448,25 +456,40 @@ write_brief() { # <root> <data> <plan> <after>: the prompt arrives on stdin
       line "Restart prompt stored for the next session: $dest"
     fi
   else
-    line "Restart prompt not stored: $dir is not writable."
+    undone "Restart prompt not stored: $dir is not writable."
   fi
   return 0
 }
 
 # Freshness of a stored prompt, in one sentence.
 brief_freshness() { # <root> <file>
-  local root="$1" f="$2" header pc pd pp pe e d c7 phrase
+  local root="$1" f="$2" header pc pd pp pe e d c7 phrase n
   header="$(sed -n '1p' "$f")"
   # At least seven hexadecimal characters: `commit=none` would not match, nor would a word.
   pc="$(sed -n 's/.*commit=\([0-9a-f]\{7,\}\).*/\1/p' <<<"$header")"
   pd="$(sed -n 's/.*date=\([0-9-]*\).*/\1/p' <<<"$header")"
   c7="$(printf '%s' "$pc" | cut -c1-7)"
   if [ -z "$pc" ]; then
-    phrase="produced on ${pd:-?}, no commit"
+    # Stored before the first commit: the commits that came after still count.
+    n="$(git -C "$root" rev-list --count HEAD 2>/dev/null || true)"
+    if [ "${n:-0}" -gt 0 ] 2>/dev/null; then
+      phrase="produced on ${pd:-?} before the first commit, $n commit(s) since"
+    else
+      phrase="produced on ${pd:-?}, no commit"
+    fi
   else
     e="$(commit_gap "$root" "$pc")"
     case "$e" in
-      same)   phrase="produced on $pd at commit $c7, nothing committed since" ;;
+      same)
+        # A debrief that did not commit leaves its work in the tree: say so, "nothing
+        # committed" alone reads as "nothing to see".
+        n="$(dirty_count "$root")"
+        if [ "${n:-0}" -gt 0 ] 2>/dev/null; then
+          phrase="produced on $pd at commit $c7, no commit since, $n uncommitted file(s) in the tree"
+        else
+          phrase="produced on $pd at commit $c7, nothing committed since"
+        fi
+        ;;
       absent) phrase="produced on $pd at commit $c7, absent from this branch" ;;
       *)      phrase="produced on $pd at commit $c7, $e commit(s) since" ;;
     esac
@@ -519,14 +542,14 @@ END_LIST
 # Marks an entry played without printing it: a plan run some other way than by the queue.
 settle_brief() { # <root> <data> <entry>
   local root="$1" data="$2" name dir
-  [ -n "$data" ] || { line "Nothing to settle: CLAUDE_PLUGIN_DATA is missing."; return 0; }
-  [ -n "$3" ] || { line "--settle expects an entry name."; return 0; }
+  [ -n "$data" ] || { undone "Nothing to settle: CLAUDE_PLUGIN_DATA is missing."; return 0; }
+  [ -n "$3" ] || { undone "--settle expects an entry name."; return 0; }
   dir="$(brief_dir "$root" "$data")"
   name="$(entry_name "$3")"
   if [ -f "$dir/$name.md" ] && mv -f "$dir/$name.md" "$dir/$name.played.md" 2>/dev/null; then
     line "Entry $name settled: marked played without being read."
   else
-    line "No waiting entry $name."
+    undone "No waiting entry $name."
   fi
   return 0
 }
@@ -534,7 +557,7 @@ settle_brief() { # <root> <data> <entry>
 # Prints the prompt on stdout, as is, then marks it played.
 read_brief() { # <root> <data> [entry]
   local root="$1" data="$2" target="$3" dir name f p dep rest last
-  [ -n "$data" ] || { line "No restart prompt: CLAUDE_PLUGIN_DATA is missing."; return 0; }
+  [ -n "$data" ] || { undone "No restart prompt: CLAUDE_PLUGIN_DATA is missing."; return 0; }
   dir="$(brief_dir "$root" "$data")"
   if [ -n "$target" ]; then
     name="$(entry_name "$target")"
@@ -542,7 +565,7 @@ read_brief() { # <root> <data> [entry]
       if [ -f "$dir/$name.played.md" ]; then
         line "Prompt $name was already played ($(brief_freshness "$root" "$dir/$name.played.md")). It is in $dir/$name.played.md."
       else
-        line "No waiting prompt $name."
+        undone "No waiting prompt $name."
       fi
       rest="$(waiting "$dir" | tr '\n' ' ' | sed 's/ $//')"
       [ -n "$rest" ] && line "Waiting: $rest."
@@ -625,11 +648,22 @@ main() {
 
   # No git repository (or no git): not a project, we say nothing.
   base="${root:-${CLAUDE_PROJECT_DIR:-$PWD}}"
-  [ -d "$base" ] || return 0
+  if [ ! -d "$base" ]; then
+    [ "$mode" = hook ] || undone "Project folder not found ($base): nothing written or read."
+    return 0
+  fi
   top="$(git -C "$base" rev-parse --show-toplevel 2>/dev/null || true)"
   if [ -z "$top" ]; then
     # In hook mode, silence. A requested write must say why nothing was stored.
-    [ "$mode" = hook ] || line "Not a git repository ($base): nothing written or read."
+    [ "$mode" = hook ] && return 0
+    # A repository owned by another user is refused by git, it is not missing.
+    case "$(LC_ALL=C git -C "$base" rev-parse --show-toplevel 2>&1 || true)" in
+      *'dubious ownership'*)
+        undone "Git refuses this repository ($base): it belongs to another user. Nothing written or read."
+        undone "Run as its owner, or allow it: git config --global --add safe.directory '$base'"
+        ;;
+      *) undone "Not a git repository ($base): nothing written or read." ;;
+    esac
     return 0
   fi
   root="$(cd "$top" && pwd -P)" || return 0
@@ -652,7 +686,7 @@ main() {
     settle)       settle_brief "$root" "$data" "$target"; return 0 ;;
     list_briefs)
       if [ -z "$data" ]; then
-        line "No brief queue: CLAUDE_PLUGIN_DATA is missing."
+        undone "No brief queue: CLAUDE_PLUGIN_DATA is missing."
       else
         announce_briefs "$root" "$data"
         [ -n "$OUTPUT" ] || line "No restart prompt waiting."
@@ -788,4 +822,4 @@ if [ "$MODE_ARG" = read_brief ]; then
 else
   printf '%s' "$OUTPUT" | sed -n '1,15p' | cut -c1-240
 fi
-exit 0
+exit "$RC"

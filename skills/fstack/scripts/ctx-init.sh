@@ -77,6 +77,12 @@ has_pattern() { # <root> <pattern>
   return 1
 }
 
+count_pattern() { # <root> <pattern>: number of files of the root matching the glob
+  local f n=0
+  for f in "$1"/$2; do [ -e "$f" ] && n=$((n + 1)); done
+  echo "$n"
+}
+
 # Order matters: from the most specific to the most general. A game engine or a mobile app
 # also carries a package.json or a Cargo.toml, so they come before app and monorepo.
 detect_profile() {
@@ -122,6 +128,13 @@ detect_profile() {
      || has_pattern "$r" '*.csproj' || [ -f "$r/requirements.txt" ]; then
     echo app; return
   fi
+  # Scripts at the root and nothing else: five PowerShell scripts or more, no other source
+  # file at the root. The app markers above have already had their say. A virtualization
+  # vocabulary alone proves nothing, only this shape is a sure hint.
+  if [ "$(count_pattern "$r" '*.ps1')" -ge 5 ] \
+     && [ "$(count_pattern "$r" '*.py')$(count_pattern "$r" '*.js')$(count_pattern "$r" '*.ts')$(count_pattern "$r" '*.go')$(count_pattern "$r" '*.rb')$(count_pattern "$r" '*.sh')" = 000000 ]; then
+    echo infra; return
+  fi
   if has_entry "$r" content || has_entry "$r" posts; then
     echo contenu; return
   fi
@@ -131,10 +144,13 @@ detect_profile() {
 # --- project size, in files outside dependencies ---------------------------
 # The same exclusions as ctx-audit.sh, both must count the same.
 detect_size() {
-  local r="$1" n
+  local r="$1" n b
   # set -f: exclusions_prune returns patterns the shell must not expand. With pruning,
   # find does not descend into an engine Library/ or a node_modules.
   n="$(cd "$r" && set -f && find . $(exclusions_prune) -o -type f -print 2>/dev/null | wc -l | tr -d ' ')"
+  # Top-level folders with no text file count for nothing, same rule as the audit.
+  b="$(cd "$r" && binary_dirs | awk -F'\t' '{ s += $2 } END { print s + 0 }')"
+  n=$(( n - b ))
   echo "$(size_name "$n") $n"
 }
 

@@ -11,10 +11,43 @@ echo
 echo "10. Context budget"
 SEC=10
 
+# A top-level folder with no text file in it (virtual disks, ISOs, downloaded binaries) is
+# context for nobody: it counts neither in the size nor as a zone. The test stays cheap on a
+# folder of several GB: a known extension decides alone, otherwise the first 512 bytes are
+# read for a NUL byte, never a whole file, and at most 200 files are examined per folder.
+BIN_DIRS=" "
+BIN_INFO=""
+# The rule lives in binary_dirs (ctx-common.sh), shared with ctx-init.sh: both count the same.
+while IFS="$TAB" read -r _n _all; do
+  [ -n "$_n" ] || continue
+  BIN_DIRS="$BIN_DIRS./$_n "
+  BIN_N=$(( ${BIN_N:-0} + _all ))
+  BIN_INFO="$BIN_INFO$_n ($_all files), "
+  info "$_n/: $_all files, none of the ones examined is text. It counts neither in the size nor as a zone. To skip it in every check, add to the contexte:convention block: ignorer: $_n/**"
+done <<EOT
+$(binary_dirs "${DOCS_DIR##*/}" "${ARCH_DIR:-}")
+EOT
+
 # project size, in files
 NB_FILES="$(find_pruned . -type f | wc -l | tr -d ' ')"
+NB_FILES=$(( NB_FILES - ${BIN_N:-0} ))
 SIZE="$(size_name "$NB_FILES")"
 info "measured size: $SIZE, $NB_FILES files outside dependencies"
+# --budget is what the debrief runs and section 4 is not part of it: the pages with no
+# `reviewed on` date are named here, the same way, so the debrief can hand them to the reviewer.
+if [ "${BUDGET_ONLY:-0}" -eq 1 ] && [ -n "${DOCS_DIR:-}" ] && [ -d "$DOCS_DIR" ]; then
+  _nr=0; _nrl=""
+  while IFS="$US" read -r _f _h _vd _sc; do
+    [ -n "$_f" ] && [ -n "$_h" ] || continue
+    if [ -n "$EXCEPTIONS" ] && exception_of fiche "$_f"; then continue; fi
+    page_is_adr "$_f" && continue
+    case "$_h" in *[Rr]eviewed\ on*|*[Rr]elue\ le*|*[Rr]elu\ le*) continue ;; esac
+    _nr=$((_nr + 1)); _nrl="$_nrl$_f$NL"
+  done <<EOT
+$(find "$DOCS_DIR" -name '*.md' -not -name 'README.md' 2>/dev/null | sort | page_headers)
+EOT
+  [ "$_nr" -eq 0 ] || info "$(unreviewed_line "$_nr" "$_nrl")"
+fi
 # A pruning is always named. Beyond the fixed list (node_modules, dist, target...), three
 # sources can skip files: a game engine recognized by its marker at the root, a folder that
 # carries a CACHEDIR.TAG, the block's `ignorer:` key.
@@ -344,6 +377,7 @@ for base in $BASES; do
     name="${m#./}"
     case "$(basename "$name")" in .*|docs|"${DOCS_DIR##*/}"|archives|tests|test|scripts|node_modules|__pycache__) continue ;; esac
     [ -f "$name/CODEMAP.md" ] && continue
+    case "$BIN_DIRS" in *" ./$name "*) continue ;; esac
     nf="$(find_pruned "$name" -type f | wc -l | tr -d ' ')"
     [ "$nf" -ge 25 ] || continue
     mentions="$(grep -c "$(basename "$name")" CODEMAP.md 2>/dev/null || true)"

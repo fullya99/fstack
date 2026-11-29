@@ -9,6 +9,8 @@ echo "4. Pages $DOCS_DIR/"
 SEC=4
 if [ -n "$DOCS_DIR" ] && [ -d "$DOCS_DIR" ]; then
   NB_PAGES=0
+  NEVER_REVIEWED=0
+  NEVER_LIST=""
   DOCS_INDEX="$DOCS_DIR/README.md"
   REACHED=""
   INDEX_TXT=""
@@ -31,6 +33,16 @@ if [ -n "$DOCS_DIR" ] && [ -d "$DOCS_DIR" ]; then
     case "$header" in
       *"🔴"*) warn "$f: marked obsolete, move to archives/ now" ;;
       *"🟡"*) warn "$f: marked to verify" ;;
+    esac
+    # `, reviewed on <date>` (`relue le`) follows `checked on <date>` after an adversarial
+    # review. Its absence means never reviewed.
+    # An ADR is never redated, it is superseded: it is not counted.
+    case "$header" in
+      *[Rr]eviewed\ on*|*[Rr]elue\ le*|*[Rr]elu\ le*) ;;
+      *) if ! page_is_adr "$f"; then
+           NEVER_REVIEWED=$((NEVER_REVIEWED + 1))
+           NEVER_LIST="$NEVER_LIST$f$NL"
+         fi ;;
     esac
     if [ -z "$vdate" ]; then
       warn "$f: header without a verification date"
@@ -80,6 +92,7 @@ $EMPTY_PAGES
 EOT
   [ "$NB_PAGES" -eq 0 ] && info "no page yet" \
                         || info "$NB_PAGES page(s) examined"
+  [ "$NEVER_REVIEWED" -eq 0 ] || info "$(unreviewed_line "$NEVER_REVIEWED" "$NEVER_LIST")"
 fi
 
 

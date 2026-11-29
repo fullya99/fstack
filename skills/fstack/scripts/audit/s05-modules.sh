@@ -29,7 +29,33 @@ if [ -n "$SRC" ]; then
   [ "$found" -eq 0 ] && ok "each top-level module has its page or its zone map"
   [ "$found" -gt 0 ] && info "not all deserve a page, see references/DOCS-SYSTEM.md"
 else
-  info "no standard source directory detected"
+  # No standard directory: a project made of scripts at the root has them as its modules.
+  ROOT_SCRIPTS="$(find . -maxdepth 1 -type f \( -name '*.ps1' -o -name '*.psm1' -o -name '*.sh' -o -name '*.py' -o -name '*.rb' -o -name '*.pl' \) 2>/dev/null | sed 's|^\./||' | sort)"
+  NB_RS=0
+  [ -n "$ROOT_SCRIPTS" ] && NB_RS="$(printf '%s\n' "$ROOT_SCRIPTS" | wc -l | tr -d ' ')"
+  if [ "$NB_RS" -ge 3 ]; then
+    if [ -f CODEMAP.md ]; then
+      CM_TXT="$(cat CODEMAP.md)"
+      found=0
+      while IFS= read -r s; do
+        if ! cited_by_name "$CM_TXT" "$s"; then
+          info "$s: root script not cited in CODEMAP.md"
+          found=$((found + 1))
+        fi
+      done <<EOT
+$ROOT_SCRIPTS
+EOT
+      if [ "$found" -eq 0 ]; then
+        ok "no standard source directory, the $NB_RS root scripts are the modules and each is cited in CODEMAP.md"
+      else
+        info "no standard source directory, the $NB_RS root scripts are the modules, $found not cited in CODEMAP.md"
+      fi
+    else
+      info "no standard source directory, the $NB_RS root scripts are the modules of the project"
+    fi
+  else
+    info "no standard source directory detected"
+  fi
 fi
 
 

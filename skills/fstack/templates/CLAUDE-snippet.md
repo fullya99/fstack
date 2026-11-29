@@ -18,6 +18,7 @@ through the `fstack` skill, which returns the provenance with the excerpt.
 
 **At the end of a session**, run `/fstack:debrief` or ask to tidy the project.
 
+- A lasting preference goes in this file, not in the tool's automatic memory, so that memory does not fill up first.
 - No silent deletion: what is obsolete goes in `archives/` with its reason.
 - No known-false claim left in the docs or in the pillars.
 - One piece of knowledge has one owner: a decision in an ADR, a pitfall in the module page or

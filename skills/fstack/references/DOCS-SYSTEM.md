@@ -72,7 +72,12 @@ content can be trusted. And it is what `ctx-audit.sh` reads to detect drifting p
 > **See also**: `docs/features/login.md`, `docs/decisions/ADR-0003-sessions.md`
 ```
 
-The French header of an older project (`Statut`, `Portée`) is also read.
+The header is read in French (`Statut`, `Portée`) as well as in English, whatever `langue:` says.
+
+The status line carries two dates. `checked on YYYY-MM-DD` is the mechanical check. Once the
+adversarial reviewer has passed, `, reviewed on YYYY-MM-DD` follows it. No `reviewed on` means
+never reviewed: the page goes through the reviewer at its first debrief. The page templates do not
+carry it, the debrief adds it.
 
 | Status | Meaning | Next |
 |---|---|---|

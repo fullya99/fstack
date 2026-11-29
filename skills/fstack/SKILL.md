@@ -1,6 +1,6 @@
 ---
 name: fstack
-description: "Keeps a project's context docs true and short from one session to the next, whatever its type or size. Six modes: setup installs the convention, plan writes a sourced plan and its execution prompt, debrief wraps up the session before a context reset, brief says where we left off, check tests CLAUDE.md and AGENTS.md against the code, upgrade brings an old convention up to date. Three pillars CODEMAP.md, TODOS.md and CHANGELOG.md, plus docs/ and archives/, set by the contexte:convention block. Triggers on: wrap up, end of session, before clear, debrief, resume, where were we, brief me, make a plan, plan this, check the CLAUDE.md, the docs are bloating, TODOS is too long, archive what is stale, living docs, upgrade the convention, /fstack. Not for writing or editing prose, that is style-redaction."
+description: "Keeps a project's context docs true and short from one session to the next, whatever its type or size. Seven modes: setup installs the convention, plan writes a sourced plan and its execution prompt, debrief wraps up the session before a context reset, brief says where we left off, check tests CLAUDE.md and AGENTS.md against the code, upgrade brings an old convention up to date, feedback drafts a privacy-filtered issue for the fstack maintainer. Three pillars CODEMAP.md, TODOS.md and CHANGELOG.md, plus docs/ and archives/, set by the contexte:convention block. Triggers on: wrap up, end of session, before clear, debrief, resume, where were we, brief me, make a plan, plan this, check the CLAUDE.md, the docs are bloating, TODOS is too long, archive what is stale, living docs, upgrade the convention, feedback, report a bug in fstack, retour de session, open an issue on fstack, /fstack. Not for writing or editing prose, that is style-redaction."
 license: MIT
 metadata:
   version: 1.0.0-rc.7
@@ -36,6 +36,7 @@ the procedure from memory, and a pass measured on 2026-11-02 ran the debrief che
 | plan | `/fstack:plan` | make a plan, frame an idea | `references/MODE-PLAN.md` |
 | check | `/fstack:check` | CLAUDE.md or AGENTS.md too long or wrong | `references/MODE-CHECK.md` |
 | upgrade | `/fstack:upgrade` | bring an old convention up to date | `references/MODE-UPGRADE.md` |
+| feedback | `/fstack:feedback` | report a bug or a snag in fstack, session feedback | `references/MODE-FEEDBACK.md` |
 
 The generic restart prompt is requested through brief mode (`/fstack:brief prompt`).
 
@@ -74,6 +75,9 @@ bash "$SKILL/scripts/ctx-startup.sh" --write-brief --data "${CLAUDE_PLUGIN_DATA}
 <the restart prompt, written following references/MODE-BRIEF.md>
 END_BRIEF_7Q3
 ```
+
+A command that could not do what was asked says why and exits 4: no git repository, no commit
+for the marker, folder not writable, entry not found. An empty queue is an answer, it exits 0.
 
 The delimiter is quoted, so `$` and backticks pass through as is. If it appears alone on a line of
 the prompt, the rest would be run as commands: change it.
@@ -127,6 +131,7 @@ its done criterion: `fstack:explorer`, `tester`, `runner`, `builder`, `researche
 | `references/MODE-PLAN.md` | plan mode |
 | `references/MODE-CHECK.md` | check mode |
 | `references/MODE-UPGRADE.md` | upgrade mode, project that already has a convention |
+| `references/MODE-FEEDBACK.md` | feedback mode, issue for the maintainer |
 | `references/DELEGATION.md` | delegate to an agent profile |
 | `references/MULTI-REPO.md` | parent with submodules, several repos |
 | `references/AUTO-MEMORY.md` | debrief in Claude Code, drain the automatic memory |
@@ -164,5 +169,6 @@ All are called with `bash "$SKILL/scripts/<name>"`.
 | `ctx-upgrade.sh` | simulates then applies the move to version 5 |
 | `ctx-truth.sh` | checks the docs against the code |
 | `ctx-startup.sh` | debrief marker and brief queue, called by the startup hook |
+| `ctx-feedback.sh` | privacy filter and context facts for a feedback issue |
 | `ctx-common.sh` | shared functions, not called on its own |
 | `check-refs.sh`, `check-agents.sh` | dead references, agent declarations |

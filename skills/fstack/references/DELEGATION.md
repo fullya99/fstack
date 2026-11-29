@@ -59,6 +59,16 @@ The brief names the project's invariants to check first (secrets, remote writes,
 what `CLAUDE.md` forbids), before the general correctness pass. At the end, the fingerprint is
 recomputed: if it changed, the review covered another tree and is replayed.
 
+**The reviewer's brief without a diff** (new or never reviewed pages). The package is the sources
+of truth, not a patch. Sections of the brief:
+
+- Pages: the paths to review, each claim to be checked against reality.
+- Sources to set against them: scripts, run logs, the tree, the code, with paths.
+- Forbidden: what the reviewer must not open (the conversation notes, the archives, other pages).
+- Already known: gaps already found and fixed, so they are not reported again.
+- Return format: per false or stale sentence, the quote, the proof (path and line or command), a
+  verdict. A rule written as a fact is a claim: "every script does X" is checked script by script.
+
 The report comes back in three lines, then the requested detail:
 
 ```

@@ -29,9 +29,13 @@ memory, elsewhere and under other rules, this skill does not cover it.
 List what exists first.
 
 ```bash
-M=~/.claude/projects/$(pwd | sed 's/[^A-Za-z0-9]/-/g')/memory
+D=$(if command -v cygpath >/dev/null 2>&1; then cygpath -w "$PWD"; else pwd; fi)
+M=~/.claude/projects/$(printf '%s' "$D" | sed 's/[^A-Za-z0-9]/-/g')/memory
 wc -l "$M/MEMORY.md" && ls "$M"
 ```
+
+Under Git Bash, `pwd` gives `/d/Dossier/Projet` while Claude Code names the folder from the Windows
+path (`D:\Dossier\Projet` gives `D--Dossier-Projet`), hence `cygpath -w`.
 
 If absent, there is nothing to drain, the phase closes in one line. Otherwise, each entry gets a
 single fate, following the project's ADR grid or, failing that, this one.

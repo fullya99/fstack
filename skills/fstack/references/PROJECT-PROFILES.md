@@ -25,6 +25,7 @@ Unity's `Packages/`.
 | `notebooks/`, `*.ipynb`, `dvc.yaml` | data |
 | `Cargo.toml` with `src/lib.rs` and no `src/main.rs`, `package.json` that exports with no `start` or `dev` script | lib |
 | `package.json`, `pyproject.toml`, `go.mod`, `Cargo.toml`, `manage.py`, `pom.xml`, `build.gradle`, `composer.json`, `Gemfile`, `mix.exs`, `Package.swift`, `deno.json`, `CMakeLists.txt`, `*.sln`, `*.csproj`, `requirements.txt` | app |
+| five `*.ps1` or more at the root and no `*.py`, `*.js`, `*.ts`, `*.go`, `*.rb`, `*.sh` there, after the app markers above found nothing | infra |
 | `content/`, `posts/` | contenu |
 | `.gitmodules` with equipped children | parent with submodules |
 | no code, documents and follow-up | non-technique |
