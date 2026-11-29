@@ -181,8 +181,8 @@ v_hex() {
 # A base64 run needs the three classes, else a long word or a path would match.
 v_b64() {
   case "$1" in *[0-9]*) ;; *) return 1 ;; esac
-  case "$1" in *[A-Z]*) ;; *) return 1 ;; esac
-  case "$1" in *[a-z]*) ;; *) return 1 ;; esac
+  case "$1" in *[[:upper:]]*) ;; *) return 1 ;; esac
+  case "$1" in *[[:lower:]]*) ;; *) return 1 ;; esac
   v_secret "$1"
 }
 
