@@ -91,7 +91,7 @@ fi
 # ~/.claude/projects/<project path, every non-alphanumeric character as a dash>/memory/MEMORY.md
 # and only loads its first 200 lines. If absent, there is nothing to say.
 auto_memory_index() { # -> path of this project's MEMORY.md, nothing if it does not exist
-  local base c r gc main=""
+  local base c r gc main="" real=""
   base="${CLAUDE_CONFIG_DIR:-${HOME:-}/.claude}/projects"
   # Claude Code files the memory per git repository, shared by its worktrees. From a linked
   # worktree the folder is the main checkout's, so it is looked up first, then the worktree's
@@ -101,7 +101,9 @@ auto_memory_index() { # -> path of this project's MEMORY.md, nothing if it does 
     case "$gc" in /*) ;; *) gc="$ROOT/$gc" ;; esac
     if [ "$(basename "$gc")" = .git ]; then main="$(cd "$gc/.." 2>/dev/null && pwd -P || true)"; fi
   fi
-  for r in "$main" "$ROOT"; do
+  # The path as given, then its physical form: a temp folder behind a symlink (macOS) has two.
+  real="$(cd "$ROOT" 2>/dev/null && pwd -P || true)"
+  for r in "$main" "$ROOT" "$real"; do
     [ -n "$r" ] || continue
     for c in "$(printf '%s' "$r" | sed 's/[^A-Za-z0-9]/-/g')" "$(printf '%s' "$r" | sed 's|/|-|g')"; do
       if [ -f "$base/$c/memory/MEMORY.md" ]; then printf '%s\n' "$base/$c/memory/MEMORY.md"; return 0; fi
