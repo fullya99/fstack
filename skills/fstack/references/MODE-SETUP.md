@@ -4,6 +4,9 @@
 > block at version 5 that tells the truth about its paths, and three orchestration lines in its
 > `CLAUDE.md`. Nothing existing has been overwritten or dissolved.
 
+Order: 1 recognize the profile, 2 read before writing, 3 fill the pillars, 4 wire the project,
+5 finish.
+
 The script detects the terrain and announces it before writing. The first move depends on what it
 finds. An empty template helps nobody, the real work is filling it from the actual code.
 
@@ -41,6 +44,9 @@ The detail of each profile (what counts as a module, what gets checked) is in
 | Non-code project | Profile `non-technique`, the `CODEMAP.md` maps the documents and the procedures. |
 | Project already bloated | The graft is a debrief. Install the kit, measure, then go to phase 5 of `references/MODE-DEBRIEF.md`. |
 
+Pillars already laid by hand, with or without a block: this mode does not overwrite them. Run
+`/fstack:upgrade`, which adopts them and writes the block, and `/fstack:check` for `CLAUDE.md`.
+
 ## 2. Read before writing
 
 Tree, entry points, `package.json` or `pyproject.toml` or `Makefile`, the CI, the README, the last
@@ -49,6 +55,9 @@ ten commits.
 ```bash
 git log --oneline -10 && ls
 ```
+
+If the project is not a git repository, say so now, offer `git init` and a first commit, else the
+debrief marker and the restart prompt stay limited.
 
 **Observable**: you opened every module you are about to put in the map. Otherwise it stays out.
 

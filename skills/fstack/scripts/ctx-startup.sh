@@ -34,7 +34,10 @@
 # The hook reads the event JSON on stdin, for its `source` field (startup, resume, clear,
 # compact, fork). After a compaction, the body of an invoked skill comes back truncated to its
 # first 5,000 tokens and a file read is only a summary (code.claude.com/docs/en/skills, section
-# Skill content lifecycle, read on 2026-11-02): the hook reminds to reread the mode file.
+# Skill content lifecycle, read on 2026-11-02). With source compact the hook prints the state of
+# the work read from the repository, 6,000 characters at most and outside the fifteen-line cut:
+# a reminder line, the resume block of TODOS.md, the plans with an open box, the number of
+# uncommitted files. It skips the budget audit. See compact_report.
 #
 # The marker: <data>/markers/<stable name>, `key=value` lines (commit, tree, dirty, date).
 # The restart prompts: a queue in <data>/briefs/<stable name>/, described above brief_dir().
@@ -599,6 +602,157 @@ read_brief() { # <root> <data> [entry]
   return 0
 }
 
+# --- after a compaction ------------------------------------------------------------------------
+#
+# SessionStart with source compact is the one channel Claude Code and Codex share: its output is
+# added to the compacted context, 10,000 characters at most under Claude Code and 2,500 tokens
+# under Codex by default (docs read on 2026-12-19). The budget below stays under both. The block
+# is plain findings read from the repository, never an instruction: a hook output worded as a
+# system order can be treated as an injection. It does not go through the final fifteen-line cut.
+
+COMPACT_BUDGET=6000
+COMPACT_PLANS_MAX=20
+
+bytes() { # <text>: size in bytes
+  printf '%s' "$1" | wc -c | tr -d ' '
+  return 0
+}
+
+# <text> <budget>: the text cut at a line boundary so that it fits in <budget> bytes. A text with
+# no line boundary inside the budget gives nothing: a cut could split a multi-byte character.
+fit_bytes() {
+  local t="$1" n="$2" cut
+  if [ "$(bytes "$t")" -le "$n" ]; then
+    printf '%s' "$t"
+    return 0
+  fi
+  [ "$n" -gt 0 ] || return 0
+  cut="$(head -c "$n" <<<"$t")"
+  case "$cut" in *'
+'*) printf '%s' "${cut%'
+'*}" ;; esac
+  return 0
+}
+
+# <file>: the resume block of TODOS.md, from its title to the next title of the same level or
+# above (a title inside a code fence does not count), HTML comments removed: the template's
+# comments are guidance for the writer, they would only cost context. Three hundred lines at most.
+compact_resume_block() {
+  awk '
+    function strip(s,   o, i) {
+      o = ""
+      changed = inc ? 1 : 0
+      while (s != "") {
+        if (inc) {
+          i = index(s, "-->")
+          if (i == 0) return o
+          s = substr(s, i + 3); inc = 0; changed = 1
+        } else {
+          i = index(s, "<!--")
+          if (i == 0) return o s
+          o = o substr(s, 1, i - 1); s = substr(s, i + 4); inc = 1; changed = 1
+        }
+      }
+      return o
+    }
+    {
+      t = strip($0)
+      if (changed && t ~ /^[[:space:]]*$/) next
+      if (!on) {
+        # A title quoted in a code block is an example, not the block.
+        if (t ~ /^(```|~~~)/) { fence = !fence; next }
+        if (!fence && t ~ /^#+ / && tolower(t) ~ /(reprise|resume state)/) { match(t, /^#+/); lvl = RLENGTH; on = 1; print t; n = 1 }
+        next
+      }
+      if (t ~ /^(```|~~~)/) fence = !fence
+      if (!fence && t ~ /^#+ /) { match(t, /^#+/); if (RLENGTH <= lvl) exit }
+      print t
+      n++
+      if (n >= 300) exit
+    }' "$1" 2>/dev/null
+  return 0
+}
+
+# <root>: fills OUTPUT with the state of the work read from the repository, in this order: the
+# reminder line, the resume block of TODOS.md, the plans with an open box, the uncommitted files.
+compact_report() {
+  local root="$1" block="" plans="" tail="" f n rel st nd rc hdr cutline head_txt room date_r d stale=""
+
+  head_txt="[fstack] Compaction: under Claude Code the body of the fstack command that was running comes back when the compaction happens in the process that ran it. If it is not in the context, or on another platform, only a summary of the mode file remains and the procedure is in references/MODE-*.md.
+"
+
+  if [ -f "$root/TODOS.md" ]; then
+    block="$(compact_resume_block "$root/TODOS.md")"
+    if [ -n "$block" ]; then
+      date_r="$(grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2}' <<<"$(sed -n '1p' <<<"$block")" | sed -n '1p')"
+      d="$(ctx_days_since "$date_r")"
+      if [ -n "$d" ] && [ "$d" -gt 14 ] 2>/dev/null; then
+        stale="[fstack] The resume block of TODOS.md dates from $date_r, $d days ago. It may be stale.
+"
+      fi
+    fi
+  fi
+
+  # Plans: the first twenty files of plans/ only, a count of open boxes each.
+  if [ -d "$root/plans" ]; then
+    while IFS= read -r f; do
+      [ -n "$f" ] || continue
+      n="$(grep -cE '^[[:space:]]*[-*] \[ \]' "$f" 2>/dev/null || true)"
+      case "$n" in ''|0|*[!0-9]*) continue ;; esac
+      rel="${f#"$root"/}"
+      plans="${plans}[fstack] Plan with open boxes: ${rel:0:120} ($n open).
+"
+    done <<END_PLANS
+$(find "$root/plans" -maxdepth 1 -type f -name '*.md' 2>/dev/null | sort | sed -n "1,${COMPACT_PLANS_MAX}p")
+END_PLANS
+  fi
+
+  # Uncommitted files: git status is bounded, a huge tree must not hold the session back.
+  rc=0
+  if command -v timeout >/dev/null 2>&1; then
+    st="$(timeout 2 git -C "$root" status --porcelain 2>/dev/null)" || rc=$?
+  else
+    st="$(git -C "$root" status --porcelain 2>/dev/null)" || rc=$?
+  fi
+  if [ "$rc" -eq 124 ]; then
+    tail="[fstack] Uncommitted files not counted: git status took more than 2 seconds.
+"
+  elif [ "$rc" -eq 0 ]; then
+    nd=0
+    [ -z "$st" ] || nd="$(printf '%s\n' "$st" | wc -l | tr -d ' ')"
+    tail="[fstack] $nd uncommitted file(s).
+"
+  fi
+
+  cutline="[fstack] The resume block is cut here to hold the budget. The rest is in TODOS.md.
+"
+  OUTPUT="$head_txt"
+  if [ -n "$block" ]; then
+    hdr="[fstack] TODOS.md resume block, copied from the repository:
+"
+    room=$((COMPACT_BUDGET - $(bytes "$head_txt$hdr$stale$plans$tail$cutline") - 2))
+    if [ "$(bytes "$block
+")" -le "$room" ]; then
+      OUTPUT="$OUTPUT$hdr$block
+"
+    else
+      [ "$room" -gt 0 ] || room=0
+      f="$(fit_bytes "$block" "$room")"
+      OUTPUT="$OUTPUT$hdr"
+      [ -z "$f" ] || OUTPUT="$OUTPUT$f
+"
+      OUTPUT="$OUTPUT$cutline"
+    fi
+  fi
+  OUTPUT="$OUTPUT$stale$plans$tail"
+  # Last guard: the whole block never goes past the budget, whatever the plans took.
+  if [ "$(bytes "$OUTPUT")" -gt "$COMPACT_BUDGET" ]; then
+    OUTPUT="$(fit_bytes "$OUTPUT" "$COMPACT_BUDGET")
+"
+  fi
+  return 0
+}
+
 main() {
   local mode=hook root="" data="${CLAUDE_PLUGIN_DATA:-}" base top v version_line input
   local out rc nb nw handover d date_r msgs c l pillars=0 plan="" after="" target=""
@@ -710,9 +864,12 @@ main() {
     return 0
   fi
 
-  # Compaction: the first line is the one that avoids continuing a mode without its procedure.
+  # Compaction: the session goes on, so no marker, no brief, no due date and no budget audit
+  # (it takes up to seven seconds). The state of the work is read from the repository, and the
+  # block prints itself, outside the fifteen-line cut at the end of the file.
   if [ "$SOURCE" = compact ]; then
-    line "Compaction: only the start of SKILL.md comes back, the mode files already read are only a summary. A running fstack mode continues by rereading its references/MODE-*.md."
+    compact_report "$root"
+    return 0
   fi
 
   # Block version.
@@ -817,7 +974,8 @@ END_LIST
 MODE_ARG=hook
 for a in "$@"; do [ "$a" = --read-brief ] && MODE_ARG=read_brief; done
 main "$@" >/dev/null 2>&1 || line "Hook crashed (code $?). Run bash $DIR/ctx-startup.sh by hand to see why."
-if [ "$MODE_ARG" = read_brief ]; then
+if [ "$MODE_ARG" = read_brief ] || [ "$SOURCE" = compact ]; then
+  # After a compaction, compact_report has already cut the block to its own budget.
   printf '%s' "$OUTPUT"
 else
   printf '%s' "$OUTPUT" | sed -n '1,15p' | cut -c1-240

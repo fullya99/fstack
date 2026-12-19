@@ -71,7 +71,8 @@ link blocks archiving. The second does everything, in order.
 1. It reclassifies incoming references and refuses if a live markdown link to the file remains,
    that link would break on the move.
 2. It moves with `git mv`, the file's history stays tracked.
-3. It adds the provenance header.
+3. It adds the provenance header: five lines and a blank line, so the archived file is six lines
+   longer than the original.
 4. It resolves the moved file's relative links, from the repo root. The original path is
    re-injected under the archive prefix, the depth changes, going up with `../` is not enough, you
    must come back down from the root.
@@ -218,11 +219,11 @@ The summary uses `**Goal.**` and a `## Deviation log` section. The French `Objec
 
 `archives/` documents the history of the project's knowledge, not its waste.
 
-- ❌ dead code, git already keeps it, delete it and that is all,
-- ❌ dependencies, builds, caches, bulky exports, that is not documentation,
-- ❌ secrets even expired, they are revoked, not archived,
-- ❌ drafts never published, they never held authority, there is nothing to trace,
-- ❌ lasting rules that became false, see the decision tree.
+- Dead code stays out, because git already keeps it. Delete it and that is all.
+- Dependencies, builds, caches and bulky exports stay out, because they are not documentation.
+- Secrets stay out even when expired, because they are revoked, not archived.
+- Drafts never published stay out, because they never held authority and there is nothing to trace.
+- Lasting rules that became false stay out too, see the decision tree.
 
 Simple rule: archive what was considered true and no longer is. Log rotation is the second case,
 and the only one, where `archives/` receives true content. The header says which of the two a file

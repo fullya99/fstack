@@ -12,7 +12,11 @@ copies.
 ## Codex's two user directories
 
 Codex has two user-scope directories, `~/.codex/skills/` where its installer drops files, and
-`~/.agents/skills/` from the open standard. Both are scanned, verified on 2026-08-14. The first
+`~/.agents/skills/` from the open standard. Both are scanned, verified on 2026-08-14. Measured
+again on 2026-12-19 with Codex 0.179.0 (`codex debug prompt-input`, no model call): the roots read
+are `~/.codex/skills`, `~/.agents/skills`, `~/.codex/skills/.system` and the repo's
+`.agents/skills`. The official documentation no longer names `~/.codex/skills`, the binary still
+reads it. The first
 comes first because it holds the version the user actually installed, while the other may keep a
 hand-placed copy that has gone stale.
 

@@ -8,6 +8,8 @@ Before writing, load the `style-redaction` skill. If it is missing, apply the la
 the project's `contexte:convention` block, a direct tone, no phrasing that smells of generated
 text.
 
+Order: 0 triage, 1 research, 2 exploration, 3 questions, 4 the plan, 5 the prompt.
+
 ## When this mode applies
 
 | Situation | What you do |
@@ -191,17 +193,17 @@ batch: current state, next unchecked task, what is validated and not redone, ter
 command. The step boxes are checked at the same time. The phase 5 prompt asks for it in plain
 words in each step.
 
-## Invariants, never negotiable
+## Invariants
 
-- ❌ Nothing is written before the operator's yes at the end of phase 3.
-- ❌ No path or symbol that was not verified in the real repo.
-- ❌ No step without a verification criterion.
-- ❌ No claim "these batches share no file" without the real file list.
-- ❌ No plan returned with a Blocker or Major finding without a written decision.
-- ❌ No MCP tool as a prerequisite, you degrade and say so in the plan.
-- ❌ No commit, no push. This mode modifies no project file except the plan. The brief queue
-  lives outside the repo.
-- ❌ No plan outside the project.
+- Nothing is written before the operator's yes at the end of phase 3.
+- Every path or symbol is verified in the real repo first, so the plan never cites what does not exist.
+- Every step has a verification criterion, so the executor knows when it is done.
+- Two batches are called independent only with the real file list in hand.
+- A plan with a Blocker or Major finding is returned only with a written decision on it.
+- No MCP tool is a prerequisite: you degrade and say so in the plan.
+- The mode makes no commit and no push, and modifies no project file except the plan. The brief
+  queue lives outside the repo.
+- A plan lives inside the project.
 
 ## References, to load as needed
 

@@ -93,7 +93,10 @@ FORCED_SIZE="$(conv_read taille-forcee)"
 case "$FORCED_SIZE" in
   '') ;;
   petite|moyenne|grande)
-    if [ "$FORCED_SIZE" != "$SIZE" ]; then
+    # A project that accepts the gap declares it in ecarts: (taille-forcee=<justification>),
+    # the message is then said once, by the declaration, and not on every pass.
+    case "$(conv_read ecarts)" in *taille-forcee*) _size_gap=1 ;; *) _size_gap="" ;; esac
+    if [ "$FORCED_SIZE" != "$SIZE" ] && [ -z "$_size_gap" ]; then
       info "the block forces « taille-forcee: $FORCED_SIZE », the measure gives $SIZE ($NB_FILES files). The checks follow the forced value. Remove it if the measure fits" "$(conv_find)"
     fi
     SIZE="$FORCED_SIZE" ;;

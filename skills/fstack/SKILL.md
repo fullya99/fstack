@@ -3,7 +3,7 @@ name: fstack
 description: "Keeps a project's context docs true and short from one session to the next, whatever its type or size. Seven modes: setup installs the convention, plan writes a sourced plan and its execution prompt, debrief wraps up the session before a context reset, brief says where we left off, check tests CLAUDE.md and AGENTS.md against the code, upgrade brings an old convention up to date, feedback drafts a privacy-filtered issue for the fstack maintainer. Three pillars CODEMAP.md, TODOS.md and CHANGELOG.md, plus docs/ and archives/, set by the contexte:convention block. Triggers on: wrap up, end of session, before clear, debrief, resume, where were we, brief me, make a plan, plan this, check the CLAUDE.md, the docs are bloating, TODOS is too long, archive what is stale, living docs, upgrade the convention, feedback, report a bug in fstack, session feedback, open an issue on fstack, /fstack. Not for writing or editing prose, that is style-redaction."
 license: MIT
 metadata:
-  version: 1.0.0-rc.7
+  version: 1.0.0-rc.8
   hermes:
     tags: [documentation, session, housekeeping, changelog, codemap, context-budget, planning, audit]
 ---
@@ -22,16 +22,17 @@ semicolon, the project's prose language.
 - `docs/` only holds what is true. `archives/` absorbs the rest, with a header, and is never read as a source of truth.
 - The `contexte:convention` block (`version: 5`), in `CODEMAP.md`, declares the real paths, the profile and the thresholds.
 - In front of every line, ask: who owns this sentence?
+- A state that matters is written in the repo when it is decided, not at the end of the session.
 
 ## Choose the mode
 
-In Claude Code, the command decides. Without a command, the intent decides. Read the mode's file in full, that file only, before the mode's first move: without it, you play
-the procedure from memory, and a pass measured on 2026-11-02 ran the debrief check before having opened it.
+In Claude Code, the command decides, and it brings the mode's procedure with it (`scripts/ctx-mode.sh`). Without a command, the intent decides: read the mode's file in full,
+that file only, before the mode's first move. Without it, you play the procedure from memory, and a pass measured on 2026-11-02 ran the debrief check before having opened it.
 
 | Mode | Command | Intent | Read |
 |---|---|---|---|
 | setup | `/fstack:setup` | install the convention, the kit is missing | `references/MODE-SETUP.md` |
-| debrief | `/fstack:debrief` | end of session, before a context reset, the docs are bloating | `references/MODE-DEBRIEF.md` |
+| debrief | `/fstack:debrief` | end of a task, handover to a fresh session, the docs are bloating | `references/MODE-DEBRIEF.md` |
 | brief | `/fstack:brief` | start of session, where we left off, restart prompt | `references/MODE-BRIEF.md` |
 | plan | `/fstack:plan` | make a plan, frame an idea | `references/MODE-PLAN.md` |
 | check | `/fstack:check` | CLAUDE.md or AGENTS.md too long or wrong | `references/MODE-CHECK.md` |
@@ -77,7 +78,9 @@ END_BRIEF_7Q3
 ```
 
 A command that could not do what was asked says why and exits 4: no git repository, no commit
-for the marker, folder not writable, entry not found. An empty queue is an answer, it exits 0.
+for the marker, folder not writable, entry not found. Outside a git repository neither the marker
+nor the queue is written. In a repository with no commit, the prompt is stored and the marker is
+not. The startup hook stays at 0. An empty queue is an answer, it exits 0.
 
 The delimiter is quoted, so `$` and backticks pass through as is. If it appears alone on a line of
 the prompt, the rest would be run as commands: change it.
@@ -103,9 +106,14 @@ bash "$SKILL/scripts/ctx-startup.sh" --list-briefs --data "${CLAUDE_PLUGIN_DATA}
 
 ## After a compaction
 
-Only the first 5,000 tokens of this file come back, and a mode file that was read is now just a
-summary. A mode in progress continues by rereading its `references/MODE-*.md` file, never
-from memory. The startup hook reminds you when the session resumes from a compaction.
+Under Claude Code, a mode started by its command comes back when the compaction happens in the
+process that ran the command: the rendered command, procedure included, is attached again. After
+a `--resume` it was not seen again. A mode played from a file that was read comes back only as a
+summary. When the procedure is not in the context, it is read again in its `references/MODE-*.md`
+file, never continued from memory. The startup hook adds the
+resume block and the open plans after a compaction, and the `PreCompact` hook (`scripts/ctx-precompact.sh`)
+asks the summary to keep the mode and its phase. What each platform keeps, the budgets and the
+Codex hook: `references/COMPACTION.md`.
 
 ## Orchestrate
 
@@ -143,6 +151,7 @@ its done criterion: `fstack:explorer`, `tester`, `runner`, `builder`, `researche
 | `references/ARCHIVING.md` | archive, correct or delete, log rotation |
 | `references/PROJECT-PROFILES.md` | adapt the convention to the project type |
 | `references/HANDOFF.md` | the "ready for a fresh context" test |
+| `references/COMPACTION.md` | what survives a compaction on each platform, budgets, the Codex hook |
 | `references/RESOLUTION.md` | the `$SKILL` loop returns empty or the wrong version |
 | `references/plan/PLAN.md` | write a plan, skeleton and task format |
 | `references/plan/PROMPT.md` | write the execution prompt |
@@ -169,6 +178,8 @@ All are called with `bash "$SKILL/scripts/<name>"`.
 | `ctx-upgrade.sh` | simulates then applies the move to version 5 |
 | `ctx-truth.sh` | checks the docs against the code |
 | `ctx-startup.sh` | debrief marker and brief queue, called by the startup hook |
+| `ctx-mode.sh` | prints a mode's procedure, injected by each command |
+| `ctx-precompact.sh` | guides the compaction summary, called by the `PreCompact` hook |
 | `ctx-feedback.sh` | privacy filter and context facts for a feedback issue |
 | `ctx-common.sh` | shared functions, not called on its own |
 | `check-refs.sh`, `check-agents.sh` | dead references, agent declarations |

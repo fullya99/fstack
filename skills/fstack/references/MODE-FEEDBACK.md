@@ -7,6 +7,8 @@
 Argument: a free note from the operator about what got in the way, optional. `draft` stops at
 the draft: propose nothing to send. The main session writes it, a sub-agent has not seen the session.
 
+Steps: 1 gather, 2 draft, 3 filter, 4 show and ask, 5 send.
+
 ## 1. Gather
 
 Reread the session: what was run, what answered, where you had to work around. Then the header facts:

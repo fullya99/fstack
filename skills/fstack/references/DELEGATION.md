@@ -66,6 +66,9 @@ of truth, not a patch. Sections of the brief:
 - Sources to set against them: scripts, run logs, the tree, the code, with paths.
 - Forbidden: what the reviewer must not open (the conversation notes, the archives, other pages).
 - Already known: gaps already found and fixed, so they are not reported again.
+- Known false positives: an archive is six lines longer than the original, the provenance header
+  that `ctx-archive.sh` adds. Line numbers cited in a dated note describe the file that day. A
+  sentence marked as a dated state is not a standing claim.
 - Return format: per false or stale sentence, the quote, the proof (path and line or command), a
   verdict. A rule written as a fact is a claim: "every script does X" is checked script by script.
 

@@ -13,7 +13,8 @@ Load `style-redaction` before writing. If it is missing, apply the language decl
 
 ## What the mode handles
 
-Six phases for a trim or an audit. "Just check whether it is true" stops after phase 2. A specific
+Six phases for a trim or an audit: 1 inventory, 2 verification against the code, 3 ranking,
+4 contradictions, 5 restructuring, 6 report then validation. "Just check whether it is true" stops after phase 2. A specific
 block to move out goes through phases 3 and 5. Adding a rule or writing a file from scratch is out
 of scope: the mode moves and deletes, it does not invent.
 

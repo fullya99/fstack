@@ -16,7 +16,7 @@ index, `docs/decisions/` holds the choices already made.
 **Never read `archives/` on resume**, it is false or cold by construction. To search it, go
 through the `fstack` skill, which returns the provenance with the excerpt.
 
-**At the end of a session**, run `/fstack:debrief` or ask to tidy the project.
+**At the end of a session**, run `/fstack:debrief` (`$fstack debrief` in Codex) or ask to tidy the project.
 
 - A lasting preference goes in this file, not in the tool's automatic memory, so that memory does not fill up first.
 - No silent deletion: what is obsolete goes in `archives/` with its reason.

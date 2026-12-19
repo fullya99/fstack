@@ -75,6 +75,10 @@ What a session loads before the first question: `CLAUDE.md`, the files it import
 which is the case this threshold catches. `--budget` gives the detail, in lines then characters:
 the sum of the same surfaces also counts 60,000 characters as a warning and 90,000 as a blocker.
 
+When it overflows, cut at once at least 5% below the threshold. Today's `CHANGELOG.md` entry
+enters the measure and takes the margin back, so a cut that stops at the threshold overflows again
+on the next pass.
+
 Beyond five warnings of the same nature in a section ("no status header" over a hundred pages), the
 text report prints the first three then a line "and N more of the same nature". The summary's
 warning count counts them all, a blocker is never grouped, and `--json` keeps every entry with a

@@ -2,10 +2,11 @@
 
 **Your repo remembers, so your agent does not have to.**
 
-Every session with a coding agent ends the same way. The context resets, and whatever was only
-said in the conversation is gone. fstack fixes that at the source: it keeps a small set of context
-files in your repo true and short, so the next session (after a `/clear`, a compaction, or three
-weeks off) picks up exactly where the last one stopped.
+Every session with a coding agent ends the same way. The context shrinks or resets, by a compaction,
+a handover or a fresh start, and whatever was only said in the conversation is lost or summarized.
+fstack fixes that at the source: it keeps a small set of context files in your repo true and short,
+so the next session (after a `/clear`, a compaction, or three weeks off) picks up exactly where the
+last one stopped.
 
 One rule drives everything: **if a piece of information only lives in the conversation, it does
 not exist.**
@@ -17,7 +18,7 @@ not exist.**
 ```
 
 - Works on any project: app, library, monorepo, game, infra, data, docs-only.
-- Seven commands, seven agent profiles, one startup hook.
+- Seven commands, seven agent profiles, two hooks (startup and pre-compaction).
 - Plain Bash and git scripts. No MCP server, no database, no network call.
 - Never commits or pushes without your go-ahead. Nothing true is lost.
 
@@ -112,6 +113,9 @@ Then, in your project:
 
 That is the whole loop. Everything else is there when you need it.
 
+Already laid the pillars by hand? `setup` does not overwrite them. Run `/fstack:upgrade`, which
+adopts them and writes the block, and `/fstack:check` for `CLAUDE.md`.
+
 ---
 
 ## Installation
@@ -169,7 +173,10 @@ cp -r skills/fstack .agents/skills/       # this repo only
 cp -r skills/fstack ~/.agents/skills/     # all your repos
 ```
 
-Ask for a mode by intent ("debrief this session", "make a plan for X").
+Call the skill by name, with `$fstack` or through `/skills`, then say the mode ("`$fstack debrief`",
+"`$fstack plan` for X"). Since Codex 0.176.0 the skill list given to the model carries only the name
+and the path, no description (measured on 0.179.0, 2026-12-19), so a plain request has nothing but
+the name to match on. Naming the skill in your `AGENTS.md` also works.
 
 ### Claude web and Cowork
 
@@ -237,7 +244,7 @@ appears later, an `@AGENTS.md` import links the two.
 |---|---|---|
 | [`/fstack:setup`](#fstacksetup) | once, to install the convention | a profile, optional |
 | [`/fstack:plan`](#fstackplan) | to turn an idea into a sourced plan | the idea |
-| [`/fstack:debrief`](#fstackdebrief) | at the end of a session, before a reset | a note, optional, or `no-brief` |
+| [`/fstack:debrief`](#fstackdebrief) | at the end of a session, or before a handover | a note, optional, or `no-brief` |
 | [`/fstack:brief`](#fstackbrief) | at the start of a session | `open [entry]`, `prompt`, or a topic |
 | [`/fstack:check`](#fstackcheck) | when `CLAUDE.md` or `AGENTS.md` feels wrong or long | a file or folder, optional |
 | [`/fstack:upgrade`](#fstackupgrade) | after a plugin update, or on an old convention | a project root, optional |
@@ -247,6 +254,13 @@ Memory aid: you get a **brief** when you arrive, you give a **debrief** when you
 
 Without a command, the skill still picks the mode from what you ask. "Let's wrap up" runs a
 debrief, "where were we" runs a brief, "plan this" runs a plan.
+
+Each command carries its mode's procedure: when it renders, it runs `ctx-mode.sh <mode>`, which
+prints `references/MODE-<MODE>.md`. A rendered command is attached again when the compaction
+happens in the process that ran it, where a file that was read is only summarized. It was not seen
+again after a `--resume`: when the procedure is not in the context, it is read again in the mode
+file. If your settings disable shell execution in commands, the command says to read the mode file
+instead.
 
 ### `/fstack:setup`
 
@@ -439,9 +453,7 @@ reads your project, never writes to it, never blocks a session (it always exits 
 it says almost nothing, because every line costs context at every startup.
 
 Not every check runs on every event. The brief queue is announced on startup and after `/clear`.
-The forgotten-debrief check runs on startup only. After a compaction, the hook skips the marker,
-the queue and the due dates, and reminds the agent to reread the mode file it was following, since
-only a summary survives.
+The forgotten-debrief check runs on startup only.
 
 What it can tell you:
 
@@ -469,6 +481,26 @@ To get a due-date reminder, write the date into an open task in `TODOS.md`:
 ```markdown
 - [ ] (due 2026-11-10) renew the staging certificate
 ```
+
+### After a compaction
+
+On the `compact` source the hook prints its own block, 6,000 characters at most, and skips the
+marker, the queue, the due dates and the budget audit. In order: a reminder line, the resume block of
+`TODOS.md`, the plans in `plans/` that still have an open box, and the number of uncommitted files.
+It states findings and gives no orders. A resume block longer than the budget is cut, with a line
+naming the file to read. Without `TODOS.md` or without a resume block, only the reminder line comes.
+
+### Before a compaction
+
+A second hook, `PreCompact` (matcher `manual|auto`, 5-second timeout), runs `ctx-precompact.sh`.
+Under Claude Code its output guides the summary: keep the fstack mode in progress and its phase, the
+plan being executed, the open decisions and the files modified but not committed. It prints 1,500
+characters at most, writes no file, always exits 0, and says nothing outside a git repository or in a
+project without a convention block. Codex ignores the output of a `PreCompact` hook, so on Codex the
+`SessionStart` hook is the only channel.
+
+What survives a compaction on each platform, the budgets and a `.codex/hooks.json` example are in
+`skills/fstack/references/COMPACTION.md`.
 
 ---
 
@@ -634,6 +666,8 @@ root. Most also take `--root <path>`.
 | `check-refs.sh` | dead paths, commands and globs in an instructions file. Verdicts `TRUE`, `FALSE`, `UNVERIFIABLE` |
 | `check-agents.sh` | `<dir or file>`, sub-agent files that would silently fail to load |
 | `ctx-startup.sh` | the startup hook and the brief queue |
+| `ctx-precompact.sh` | the `PreCompact` hook, guides the compaction summary |
+| `ctx-mode.sh` | `<mode>`, prints a mode's procedure, which each command injects |
 
 Examples:
 
@@ -785,7 +819,7 @@ else. `/fstack:check` proposes cuts as a diff, you approve each one.
 
 ## Status and license
 
-`1.0.0-rc.7`, a release candidate. The convention block (version 5) is stable. Releases are listed
+`1.0.0-rc.8`, a release candidate. The convention block (version 5) is stable. Releases are listed
 on the [releases page](https://github.com/fullya99/fstack/releases).
 
 MIT license.
