@@ -77,7 +77,9 @@ the sum of the same surfaces also counts 60,000 characters as a warning and 90,0
 
 When it overflows, cut at once at least 5% below the threshold. Today's `CHANGELOG.md` entry
 enters the measure and takes the margin back, so a cut that stops at the threshold overflows again
-on the next pass.
+on the next pass. During a debrief, write today's entry in the `CHANGELOG.md` before measuring the
+resume cost, or the cut takes several passes. At 95% of the warning threshold the audit says so in
+an info line.
 
 Beyond five warnings of the same nature in a section ("no status header" over a hundred pages), the
 text report prints the first three then a line "and N more of the same nature". The summary's

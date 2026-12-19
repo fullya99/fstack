@@ -87,12 +87,30 @@ project_name() { # <root>
 
 # git status, bounded to two seconds: a huge tree must not hold the session back. Prints the
 # porcelain list, and returns 124 when the time ran out.
+#
+# One git status per run and per root: the callers run inside command substitutions, so a
+# shell variable would not survive. The answer and its exit code live in files of
+# STATUS_CACHE, a folder made at launch and removed on exit. Without that folder, no cache.
 bounded_status() { # <root>
-  if command -v timeout >/dev/null 2>&1; then
-    timeout 2 git -C "$1" status --porcelain 2>/dev/null
-  else
-    git -C "$1" status --porcelain 2>/dev/null
+  local key="" rc=0 out
+  if [ -n "${STATUS_CACHE:-}" ] && [ -d "$STATUS_CACHE" ]; then
+    key="$(printf '%s' "$1" | cksum | cut -d' ' -f1)"
+    if [ -f "$STATUS_CACHE/$key.rc" ]; then
+      cat "$STATUS_CACHE/$key.out" 2>/dev/null
+      return "$(cat "$STATUS_CACHE/$key.rc")"
+    fi
   fi
+  if command -v timeout >/dev/null 2>&1; then
+    out="$(timeout 2 git -C "$1" status --porcelain 2>/dev/null)" || rc=$?
+  else
+    out="$(git -C "$1" status --porcelain 2>/dev/null)" || rc=$?
+  fi
+  if [ -n "$key" ]; then
+    printf '%s' "$out" > "$STATUS_CACHE/$key.out" 2>/dev/null
+    printf '%s' "$rc" > "$STATUS_CACHE/$key.rc" 2>/dev/null
+  fi
+  printf '%s' "$out"
+  return "$rc"
 }
 
 # Fingerprint of the working tree: differs if a file moved since. "unknown" when git status
@@ -731,11 +749,7 @@ END_PLANS
 
   # Uncommitted files: git status is bounded, a huge tree must not hold the session back.
   rc=0
-  if command -v timeout >/dev/null 2>&1; then
-    st="$(timeout 2 git -C "$root" status --porcelain 2>/dev/null)" || rc=$?
-  else
-    st="$(git -C "$root" status --porcelain 2>/dev/null)" || rc=$?
-  fi
+  st="$(bounded_status "$root")" || rc=$?
   if [ "$rc" -eq 124 ]; then
     tail="[fstack] Uncommitted files not counted: git status took more than 2 seconds.
 "
@@ -1008,6 +1022,8 @@ END_LIST
 # main speaks only through OUTPUT. In hook mode, it is printed truncated to fifteen lines. The
 # restart prompt read by --read-brief comes out in full, it is the deliverable.
 MODE_ARG=hook
+STATUS_CACHE="$(mktemp -d 2>/dev/null || true)"
+trap '[ -z "$STATUS_CACHE" ] || rm -rf "$STATUS_CACHE"' EXIT
 for a in "$@"; do [ "$a" = --read-brief ] && MODE_ARG=read_brief; done
 main "$@" >/dev/null 2>&1 || line "Hook crashed (code $?), bash $DIR/ctx-startup.sh by hand shows why."
 if [ "$MODE_ARG" = read_brief ] || [ "$SOURCE" = compact ]; then

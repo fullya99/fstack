@@ -932,7 +932,7 @@ else. `/fstack:check` proposes cuts as a diff, you approve each one.
 
 ## Status and license
 
-`1.0.0-rc.8`, a release candidate. The convention block (version 5) is stable. Releases are listed
+`1.0.0-rc.9`, a release candidate. The convention block (version 5) is stable. Releases are listed
 on the [releases page](https://github.com/fullya99/fstack/releases).
 
 MIT license.

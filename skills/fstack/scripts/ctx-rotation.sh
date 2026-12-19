@@ -154,7 +154,8 @@ plan_goal() { # <file>
   ' "$1"
 }
 
-# One deviation per line: the first line of the bullet, or only its leading bold in short mode.
+# One deviation per line: the bullet joined with its wrapped lines (a sentence often runs over
+# several), or only its leading bold in short mode. Nested bullets, tables and comments are left out.
 plan_deviations() { # <file> <long|short>
   MODE="$2" awk '
     function cut_at(s, n,   p, i) {
@@ -164,25 +165,42 @@ plan_deviations() { # <file> <long|short>
       if (p == 0) return s
       return substr(s, 1, p - 1) " ..."
     }
-    /^```/ { f = !f; next }
+    function flush() {
+      if (cur == "") return
+      if (ENVIRON["MODE"] == "short" && match(cur, /^[-*] \*\*[^*]+\*\*/)) print substr(cur, 1, RLENGTH)
+      else print cut_at(cur, 160)
+      cur = ""
+    }
+    /^```/ { flush(); f = !f; next }
     f { next }
     /^#+ / {
+      flush()
       match($0, /^#+/); lvl = RLENGTH
       if (inside && lvl <= devlevel) inside = 0
       if (!inside && $0 ~ /^##+ .*((é|É|e|E)carts|Deviation)/) { inside = 1; devlevel = lvl }
       next
     }
     inside {
-      if ($0 ~ /^[ \t]*$/ || $0 ~ /^[ \t]/ || $0 ~ /^<!--/) next
-      if ($0 ~ /^\|[-: |]*\|?[ \t]*$/) next
-      if (ENVIRON["MODE"] == "short" && match($0, /^[-*] \*\*[^*]+\*\*/)) { print substr($0, 1, RLENGTH); next }
-      print cut_at($0, 160)
+      if ($0 ~ /^[ \t]*$/ || $0 ~ /^<!--/) { flush(); next }
+      if ($0 ~ /^\|[-: |]*\|?[ \t]*$/) { flush(); next }
+      if ($0 ~ /^[ \t]+[-*+] / || $0 ~ /^[ \t]+[0-9]+[.)] /) { skip = 1; next }
+      if ($0 ~ /^[ \t]/) {
+        # wrapped line of the current entry
+        if (cur != "" && !skip) { l = $0; sub(/^[ \t]+/, "", l); cur = cur " " l }
+        next
+      }
+      flush()
+      skip = 0
+      cur = $0
     }
+    END { flush() }
   ' "$1"
 }
 
 # Lines that carry a commit id: seven to forty hex characters with at least one digit
-# and one letter. Each id is returned only once.
+# and one letter, and a sign that it is a commit: the line says "commit", the id sits between
+# backticks, or the line is under a heading that names commits. A bare hex word elsewhere
+# (a checksum, an identifier) is not one. Each id is returned only once.
 plan_commits() { # <file>
   awk '
     function cut_at(s, n,   p, i) {
@@ -193,12 +211,27 @@ plan_commits() { # <file>
       return substr(s, 1, p - 1) " ..."
     }
     /^```/ { f = !f }
+    # A heading that names commits opens the section and keeps its level. A deeper heading
+    # (### Lot 1 under ## Commits) stays inside it, only a heading of the same level or a
+    # higher one closes it.
+    /^#+ / {
+      lvl = match($0, /^#+/) ? RLENGTH : 0
+      if (sect && lvl > sect_lvl) {
+        # sub-heading of the open section: sect unchanged
+      } else if ($0 ~ /[Cc]ommit|[Ll]ivraison|[Dd]elivery|[Ss]hipped|[Hh]istorique|[Ee]x[ée]cution/) {
+        sect = 1; sect_lvl = lvl
+      } else {
+        sect = 0
+      }
+    }
     {
       n = split($0, word, /[^0-9A-Za-z]/)
       fresh = 0
+      ctx = (sect || tolower($0) ~ /commit/)
       for (i = 1; i <= n; i++) {
         t = word[i]
-        if (length(t) >= 7 && length(t) <= 40 && t ~ /^[0-9a-f]+$/ && t ~ /[0-9]/ && t ~ /[a-f]/ && !(t in seen)) {
+        if (length(t) >= 7 && length(t) <= 40 && t ~ /^[0-9a-f]+$/ && t ~ /[0-9]/ && t ~ /[a-f]/ && !(t in seen) \
+            && (ctx || index($0, "`" t "`") > 0)) {
           seen[t] = 1; fresh = 1
         }
       }

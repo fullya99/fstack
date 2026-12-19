@@ -61,7 +61,9 @@ git log --oneline -10 && ls -a
 ```
 
 If the project is not a git repository, say so now, offer `git init` and a first commit, else the
-debrief marker and the restart prompt stay limited.
+debrief marker and the restart prompt stay limited. Also offer the heavy-artifact patterns of the
+profile (`references/PROJECT-PROFILES.md`) for a `.gitignore`. An existing `.gitignore` is never
+overwritten: add only the patterns it lacks, after the operator agrees.
 
 **Observable**: you opened every module you are about to put in the map. Otherwise it stays out.
 

@@ -23,7 +23,17 @@ while IFS="$TAB" read -r _n _all; do
   BIN_DIRS="$BIN_DIRS./$_n "
   BIN_N=$(( ${BIN_N:-0} + _all ))
   BIN_INFO="$BIN_INFO$_n ($_all files), "
-  info "$_n/: $_all files, none of the ones examined is text. It counts neither in the size nor as a zone. To skip it in every check, add to the contexte:convention block: ignorer: $_n/**"
+  _kb="$(du -sk "$_n" 2>/dev/null | awk '{ print $1 + 0 }')"
+  _kb="${_kb:-0}"
+  if   [ "$_kb" -ge 1048576 ]; then _vol="$((_kb / 1048576)).$((_kb % 1048576 * 10 / 1048576)) GB"
+  elif [ "$_kb" -ge 1024 ];    then _vol="$((_kb / 1024)).$((_kb % 1024 * 10 / 1024)) MB"
+  else _vol="$_kb KB"; fi
+  _git=""
+  if git rev-parse --is-inside-work-tree >/dev/null 2>&1 \
+     && [ -z "$(git ls-files -- "$_n" 2>/dev/null | head -n 1)" ]; then
+    _git=", not tracked by git"
+  fi
+  info "$_n/: $_all files, $_vol$_git, none of the ones examined is text. It counts neither in the size nor as a zone. To skip it in every check, add to the contexte:convention block: ignorer: $_n/**"
 done <<EOT
 $(binary_dirs "${DOCS_DIR##*/}" "${ARCH_DIR:-}")
 EOT
@@ -569,6 +579,10 @@ if   [ "$k_total" -gt "$THR_B" ]; then
   block "resume cost: $k_total characters (about $k_tokens tokens) loaded before the first question, blocker threshold $THR_B ($k_detail)" CLAUDE.md
 elif [ "$k_total" -gt "$THR_A" ]; then
   warn "resume cost: $k_total characters (about $k_tokens tokens) loaded before the first question, warning threshold $THR_A ($k_detail)" CLAUDE.md
+elif [ "$THR_A" -gt 0 ] && [ "$k_total" -ge $((THR_A * 95 / 100)) ]; then
+  # Just under the warning: today's CHANGELOG entry already counts in the last three, so a
+  # cut made before writing it measures too high and the next pass crosses the threshold again.
+  info "resume cost at $((k_total * 100 / THR_A))% of the warn threshold ($k_total of $THR_A characters): today's CHANGELOG entry counts in the last three, write it before cutting"
 fi
 
 # Ratchet `ajourne:`. The file must no longer grow beyond its frozen value, and the entry

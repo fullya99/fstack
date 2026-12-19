@@ -103,6 +103,22 @@ headers and the audit does not look for French.
 **Non-code project.** Module: a workstream. `docs/decisions/` carries the essentials, each
 arbitration and stakeholder position is worth an ADR. The log serves as the minutes.
 
+## Heavy artifacts to ignore, by profile
+
+SETUP proposes these patterns for a `.gitignore`, never imposes them (see `MODE-SETUP.md`). Keep
+only the ones the project really produces, and never ignore a file the project versions on purpose.
+
+| Profile | Patterns |
+|---|---|
+| App, Lib | `node_modules/`, `dist/`, `build/`, `target/`, `__pycache__/`, `*.log` |
+| Infra | `*.vhdx`, `*.vmdk`, `*.qcow2`, `*.iso`, `*.tfstate`, `*.tfstate.backup`, `.terraform/`, `*.bak` |
+| Data | `*.parquet`, `*.csv.gz`, `*.sqlite`, `*.db`, `*.pkl`, `data/raw/` |
+| Game | `Library/`, `Temp/`, `Intermediate/`, `DerivedDataCache/`, `.godot/`, `*.pdb` |
+| Mobile | `build/`, `Pods/`, `DerivedData/`, `*.apk`, `*.aab`, `*.ipa` |
+| Desktop | `dist/`, `out/`, `target/`, `*.exe`, `*.msi`, `*.dmg` |
+| Content | `*.psd`, `*.mp4`, `*.mov`, `*.wav`, `exports/` |
+| Any | `.env`, `*.zip`, `*.tar.gz`, `*.7z` |
+
 ## Adapting without breaking
 
 Three freedoms, all declared in the block: rename (roles matter, not names), merge on a very small

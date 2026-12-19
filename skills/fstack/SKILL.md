@@ -3,7 +3,7 @@ name: fstack
 description: "Keeps a project's context docs true and short from one session to the next, whatever its type or size. Seven modes: setup installs the convention, plan writes a sourced plan and its execution prompt, debrief wraps up the session before a context reset, brief says where we left off, check tests CLAUDE.md and AGENTS.md against the code, upgrade brings an old convention up to date, feedback drafts a privacy-filtered issue for the fstack maintainer. Three pillars CODEMAP.md, TODOS.md and CHANGELOG.md, plus docs/ and archives/, set by the contexte:convention block. Triggers on: wrap up, end of session, before clear, debrief, resume, where were we, brief me, make a plan, plan this, check the CLAUDE.md, the docs are bloating, TODOS is too long, archive what is stale, living docs, upgrade the convention, feedback, report a bug in fstack, session feedback, open an issue on fstack, /fstack. Not for writing or editing prose, that is style-redaction."
 license: MIT
 metadata:
-  version: 1.0.0-rc.8
+  version: 1.0.0-rc.9
   hermes:
     tags: [documentation, session, housekeeping, changelog, codemap, context-budget, planning, audit]
 ---
@@ -51,7 +51,8 @@ The scripts live in the skill, not in the project. Resolve the path before the f
 ```bash
 ANCESTORS="$(d="$PWD"; while [ "$d" != "/" ]; do echo "$d/.agents/skills/fstack"; d="$(dirname "$d")"; done)"
 
-SKILL="$(for d in "${CLAUDE_PLUGIN_ROOT}/skills/fstack" \
+SKILL="$(IFS='
+'; for d in "${CLAUDE_PLUGIN_ROOT}/skills/fstack" \
   ".claude/skills/fstack" $ANCESTORS \
   "$HOME/.claude/skills/fstack" \
   "$HOME/.codex/skills/fstack" "$HOME/.agents/skills/fstack" \

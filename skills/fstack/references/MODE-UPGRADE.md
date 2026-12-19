@@ -30,7 +30,7 @@ since then arrive, the block stays as is.
 4. **The application.** `bash "$SKILL/scripts/ctx-upgrade.sh" --root <root> --apply` installs the
    block at version 5 and rewrites the cited commands. A second pass changes nothing.
 5. **The review decisions.** Apply by hand what the operator decided.
-6. **A full debrief**, mode DEBRIEF, until `ctx-audit.sh --strict` reports no blocker. It checks
+6. **A full debrief**, mode DEBRIEF, until `ctx-audit.sh --strict` exits clean, with no warning left. It checks
    the pillars, fills the gaps the new block reveals and rotates the logs.
 7. **The PR, opened by the operator.** You prepare the description: starting version, what
    changed, what stays open. Rollback: close the PR, or `git revert` the merge.
