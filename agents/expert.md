@@ -1,6 +1,7 @@
 ---
 name: expert
 description: "Handle what takes reasoning: unknown root cause, migration, security, delicate code. Choose for a failure that already went through builder, or a risk you do not want to leave to the profile below. Not for a scoped change (builder)."
+disallowedTools: Agent
 model: sonnet
 effort: high
 maxTurns: 200

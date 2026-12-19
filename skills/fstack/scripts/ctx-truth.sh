@@ -14,7 +14,7 @@
 # --max   : lines printed in text mode, 60 by default, 0 for all. The total and the exit
 #           code count every claim, printed or not. --json is never cut.
 #
-# Files read: CLAUDE.md, AGENTS.md, the pillars, docs/**/*.md. Never archives/.
+# Files read: CLAUDE.md, .claude/CLAUDE.md, AGENTS.md, the pillars, docs/**/*.md. Never archives/.
 # Outside code blocks and HTML comments, except directory trees, of which only the
 # counts in comments are reread.
 #
@@ -989,7 +989,7 @@ add_doc() { # <file>
   if [ -L "$f" ]; then
     target="$(readlink "$f" 2>/dev/null || true)"
     case "$target" in
-      CLAUDE.md|AGENTS.md|./CLAUDE.md|./AGENTS.md) return 0 ;;
+      CLAUDE.md|AGENTS.md|./CLAUDE.md|./AGENTS.md|../CLAUDE.md|../AGENTS.md) return 0 ;;
     esac
   fi
   printf '%s\n' "$f" >> "$DOC_LIST"
@@ -997,6 +997,8 @@ add_doc() { # <file>
 }
 
 add_doc CLAUDE.md
+# .claude/CLAUDE.md is the other place Claude Code loads the project rules from.
+add_doc .claude/CLAUDE.md
 add_doc AGENTS.md
 while IFS= read -r p; do
   p="$(printf '%s' "$p" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"

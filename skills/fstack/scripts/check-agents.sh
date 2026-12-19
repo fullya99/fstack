@@ -35,7 +35,9 @@ done
 
 # The allowed keys. A key missing from here is silently ignored by the reader, so a
 # typo in a key name disables the option without a word.
-KEYS="name description tools disallowedTools model permissionMode maxTurns skills mcpServers hooks memory background effort isolation color initialPrompt"
+KEYS="name description tools disallowedTools model permissionMode maxTurns skills mcpServers hooks memory background effort isolation color initialPrompt autoCompactWindow omitClaudeMd experimental"
+# A plugin's agent ignores these keys: they are read from a project or user agent only.
+PLUGIN_IGNORED="hooks mcpServers permissionMode initialPrompt"
 
 VAL_model="sonnet opus haiku fable inherit"
 VAL_effort="low medium high xhigh max"
@@ -67,10 +69,23 @@ value_of() { # <frontmatter> <key>
   sed -n "s/^$2:[[:space:]]*//p" <<<"$1" | sed -n '1p' | sed -e 's/[[:space:]]*$//' -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'$/\1/"
 }
 
+# An agent of a plugin sits in <plugin>/agents/, next to <plugin>/.claude-plugin/.
+is_plugin_agent() { # <file>
+  local dir
+  dir="$(cd "$(dirname "$1")" 2>/dev/null && pwd -P)" || return 1
+  while [ -n "$dir" ] && [ "$dir" != / ]; do
+    if [ "$(basename "$dir")" = agents ] && [ -d "$(dirname "$dir")/.claude-plugin" ]; then return 0; fi
+    dir="$(dirname "$dir")"
+  done
+  return 1
+}
+
 check_file() { # <file>
   f="$1"
   base="$(basename "$f" .md)"
   fm="$(frontmatter "$f")"
+  plugin_agent=0
+  if is_plugin_agent "$f"; then plugin_agent=1; fi
 
   if [ -z "$fm" ]; then
     note FALSE "$f" frontmatter "no frontmatter, the file is read as documentation and never as an agent"
@@ -113,6 +128,8 @@ check_file() { # <file>
   for key in model effort permissionMode memory background isolation color; do
     val="$(value_of "$fm" "$key")"
     [ -n "$val" ] || continue
+    # Ignored in a plugin agent: whatever it says, nothing in the repo decides what happens.
+    if [ "$plugin_agent" -eq 1 ] && in_list "$key" "$PLUGIN_IGNORED"; then continue; fi
     eval "list=\$VAL_$key"
     if in_list "$val" "$list"; then
       note TRUE "$f" "$key" "$val"
@@ -138,9 +155,18 @@ check_file() { # <file>
     fi
   fi
 
-  # --- unknown keys, silently ignored ---
+  # --- keys that a plugin's agent does not read ---
+  if [ "$plugin_agent" -eq 1 ]; then
+    for key in $PLUGIN_IGNORED; do
+      if grep -qE "^$key:" <<<"$fm"; then
+        note UNVERIFIABLE "$f" "$key" "ignored in a plugin agent (hooks, mcpServers, permissionMode and initialPrompt are not read there), nothing to check"
+      fi
+    done
+  fi
+
+  # --- unknown keys, ignored without an error (only claude --debug names them) ---
   printf '%s\n' "$fm" | grep -oE '^[A-Za-z][A-Za-z0-9_-]*:' | sed 's/:$//' | while IFS= read -r key; do
-    in_list "$key" "$KEYS" || note FALSE "$f" "$key" "unknown key, silently ignored. Typo?"
+    in_list "$key" "$KEYS" || note FALSE "$f" "$key" "unknown key, ignored without an error (only claude --debug names it). Typo?"
   done
 }
 

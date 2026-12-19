@@ -11,6 +11,7 @@
 | After a compaction, the rendered content of the last invocation of each skill is attached again. The docs give 5,000 tokens per skill and 25,000 in all, keeping the start | https://code.claude.com/docs/en/skills |
 | Measured: the 5,000 token cap did not apply. A 46,388 character body and a 27,785 character injection came back whole (Claude Code 2.1.353, `-p`, haiku) | measured 2026-12-19 |
 | A command from `commands/` is attached again like a skill, with its rendered body. Seen in one process only. Across three processes linked by `--resume`, it did not come back | measured 2026-12-19 |
+| A rule with a `paths:` list and a nested `CLAUDE.md` are not read again after a compaction, they fall to the summary until a file of their scope is read again. A rule that must hold stays in the root `CLAUDE.md`. Claude Code only | https://code.claude.com/docs/en/context-window |
 | An injected output over 30,000 characters is replaced by a pointer to a file (measured at 39,220 characters: a 2,208 character pointer). The default is 30,000, set by `bashOutputMaxChars` | https://code.claude.com/docs/en/tools-reference |
 | A file read by a tool is summarized. The root `CLAUDE.md` is read again from disk | https://code.claude.com/docs/en/context-window |
 | The output of a `SessionStart` hook with source `compact` is added to the compacted context, 10,000 characters at most | https://code.claude.com/docs/en/hooks |

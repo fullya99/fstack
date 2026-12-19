@@ -1,7 +1,8 @@
 ---
 description: Brings an old context convention up to date.
-argument-hint: [project root, empty = .]
-allowed-tools: Bash(bash "${CLAUDE_PLUGIN_ROOT}/skills/fstack/scripts/ctx-mode.sh" *)
+argument-hint: "[project root, empty = .]"
+allowed-tools:
+  - Bash(bash "${CLAUDE_PLUGIN_ROOT}/skills/fstack/scripts/ctx-mode.sh" *)
 ---
 Target root: $ARGUMENTS
 

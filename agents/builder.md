@@ -1,6 +1,7 @@
 ---
 name: builder
 description: Implement a scoped change, with its tests and docs. Choose when the spec and the done criterion are written. Not when the cause of a defect is unknown, or when the change touches security or a migration (expert).
+disallowedTools: Agent
 model: sonnet
 effort: medium
 maxTurns: 200

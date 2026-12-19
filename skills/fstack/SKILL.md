@@ -26,7 +26,7 @@ semicolon, the project's prose language.
 
 ## Choose the mode
 
-In Claude Code, the command decides, and it brings the mode's procedure with it (`scripts/ctx-mode.sh`). Without a command, the intent decides: read the mode's file in full,
+In Claude Code, the command decides, and it brings the mode's procedure with it (`scripts/ctx-mode.sh`). When the user states an intent without typing the command, invoke the mode's command, so the procedure travels and comes back after a compaction. Elsewhere, the intent decides: read the mode's file in full,
 that file only, before the mode's first move. Without it, you play the procedure from memory, and a pass measured on 2026-11-02 ran the debrief check before having opened it.
 
 | Mode | Command | Intent | Read |
@@ -55,7 +55,9 @@ SKILL="$(for d in "${CLAUDE_PLUGIN_ROOT}/skills/fstack" \
   ".claude/skills/fstack" $ANCESTORS \
   "$HOME/.claude/skills/fstack" \
   "$HOME/.codex/skills/fstack" "$HOME/.agents/skills/fstack" \
-  $(find "$HOME/.claude/plugins/cache" -maxdepth 5 -type d -path '*/skills/fstack' 2>/dev/null | sort -r) \
+  $(find "$HOME/.claude/plugins/cache" -maxdepth 5 -type d -path '*/skills/fstack' 2>/dev/null \
+    | awk -F/ '{n=split($(NF-2),a,/[.-]/); printf "%08d%08d%08d%d%08d\t%s\n",a[1],a[2],a[3],(n>3?0:1),a[5],$0}' \
+    | sort -r | cut -f2-) \
   $(find "$HOME/.claude/plugins/marketplaces" -maxdepth 5 -type d -path '*/skills/fstack' 2>/dev/null); do
   [ -f "$d/scripts/ctx-audit.sh" ] && echo "$d" && break
 done)"
@@ -117,9 +119,11 @@ Codex hook: `references/COMPACTION.md`.
 
 ## Orchestrate
 
-The main session frames, arbitrates and validates. Everything that can be delegated goes to the cheapest profile that meets
-its done criterion: `fstack:explorer`, `tester`, `runner`, `builder`, `researcher`, `expert`,
-`reviewer`. Table, criteria and instructions in `references/DELEGATION.md`.
+The main session frames, arbitrates and validates. It delegates to isolate noise, to run in
+parallel or to get a fresh reviewer, and stays in the session for back-and-forth and quick edits.
+What it delegates goes to the cheapest profile that meets its done criterion: `fstack:explorer`,
+`tester`, `runner`, `builder`, `researcher`, `expert`, `reviewer`. Table, criteria and instructions
+in `references/DELEGATION.md`.
 
 ## Invariants
 
@@ -143,6 +147,7 @@ its done criterion: `fstack:explorer`, `tester`, `runner`, `builder`, `researche
 | `references/DELEGATION.md` | delegate to an agent profile |
 | `references/MULTI-REPO.md` | parent with submodules, several repos |
 | `references/AUTO-MEMORY.md` | debrief in Claude Code, drain the automatic memory |
+| `references/HARD-RULES.md` | a rule that must hold: deny, hook, CI or judgment |
 | `references/CONVENTION.md` | specification of the three pillars and the owner of each piece of knowledge |
 | `references/PROJECT-CONFIG.md` | each key of the `contexte:convention` block, default and example |
 | `references/BUDGET.md` | thresholds, the move for each file that overflows, `CLAUDE.md` without a check |
@@ -163,6 +168,7 @@ its done criterion: `fstack:explorer`, `tester`, `runner`, `builder`, `researche
 | `references/audit-md/templates.md` | template for a root file and a page |
 | `references/audit-md/agent-files.md` | the repo declares sub-agents |
 | `templates/` | templates for the pillars, zones, ADRs and the plan |
+| `templates/harness/REVIEW.md` | the reviewer's repo rules, read by `fstack:reviewer` |
 
 ## Scripts
 
@@ -180,6 +186,7 @@ All are called with `bash "$SKILL/scripts/<name>"`.
 | `ctx-startup.sh` | debrief marker and brief queue, called by the startup hook |
 | `ctx-mode.sh` | prints a mode's procedure, injected by each command |
 | `ctx-precompact.sh` | guides the compaction summary, called by the `PreCompact` hook |
+| `ctx-gate.sh` | runs fstack's own checks only, for a stop hook or a CI job |
 | `ctx-feedback.sh` | privacy filter and context facts for a feedback issue |
 | `ctx-common.sh` | shared functions, not called on its own |
 | `check-refs.sh`, `check-agents.sh` | dead references, agent declarations |

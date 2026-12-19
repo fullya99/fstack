@@ -468,6 +468,80 @@ page_headers() { # <pages, one per line, on standard input>
   return 0
 }
 
+# The review date of each page, read in one go like page_headers. One line per page,
+# `path<US>date`: the date that follows `reviewed on` (`relue le`, `relu le`) in the status
+# line within the first six lines, empty when the line has none. This is not the date of
+# `checked on`, which page_headers returns. An empty page has no line.
+page_review_dates() { # <pages, one per line, on standard input>
+  local list
+  list="$(cat)"
+  [ -n "$list" ] || return 0
+  printf '%s\n' "$list" | sed 's|^|./|' | tr '\n' '\000' \
+    | xargs -0 awk -v rs="$RE_STATUS" -v U="$US" '
+        function fin() { if (f != "") { sub(/^\.\//, "", f); print f U da } }
+        FNR == 1 { fin(); f = FILENAME; da = ""; seen = 0 }
+        FNR <= 6 && !seen && $0 ~ rs {
+          seen = 1
+          if (match($0, /([Rr]eviewed on|[Rr]elue? le) +[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]/)) {
+            t = substr($0, RSTART, RLENGTH)
+            da = substr(t, length(t) - 9)
+          }
+        }
+        END { fin() }' 2>/dev/null || true
+  return 0
+}
+
+# The pages the debrief rereads, one line `path<TAB>reason` each, nothing else on standard
+# output. Reasons, in this order of precedence: `touched` (changed in the working tree, never
+# when the folder is not a git repository), `never` (no `reviewed on` date), `stale` (a
+# `reviewed on` date older than $STALENESS days). An ADR is never redated, it is superseded:
+# it only comes out with `all`, which also lists every other page with the reason `all`.
+review_list() { # [all]
+  local all="${1:-}" pages empties dates touched f d reason
+  [ -n "$DOCS_DIR" ] && [ -d "$DOCS_DIR" ] || return 0
+  pages="$(find "$DOCS_DIR" -name '*.md' -not -name 'README.md' 2>/dev/null | sort)"
+  [ -n "$pages" ] || return 0
+  empties="$(find "$DOCS_DIR" -name '*.md' -not -name 'README.md' -empty 2>/dev/null | sort)"
+  touched=""
+  if git rev-parse --git-dir >/dev/null 2>&1; then
+    touched="$(git status --porcelain -uall -- "$DOCS_DIR" 2>/dev/null | sed -e 's/^...//' -e 's/.* -> //' || true)"
+  fi
+  dates="$(printf '%s\n' "$pages" | page_review_dates)"
+  {
+    while IFS="$US" read -r f d; do
+      [ -n "$f" ] || continue
+      printf '%s%s%s\n' "$f" "$US" "$d"
+    done <<EOT
+$dates
+EOT
+    while IFS= read -r f; do
+      [ -n "$f" ] || continue
+      printf '%s%s\n' "$f" "$US"
+    done <<EOT
+$empties
+EOT
+  } | while IFS="$US" read -r f d; do
+    if [ -n "$EXCEPTIONS" ] && exception_of fiche "$f"; then continue; fi
+    reason=""
+    if page_is_adr "$f"; then
+      [ -n "$all" ] || continue
+    fi
+    case "$NL$touched$NL" in *"$NL$f$NL"*) reason=touched ;; esac
+    if [ -z "$reason" ] && ! page_is_adr "$f"; then
+      if [ -z "$d" ]; then
+        reason=never
+      else
+        days_since "$d"
+        if [ -n "$DAYS" ] && [ "$DAYS" -gt "$STALENESS" ]; then reason=stale; fi
+      fi
+    fi
+    [ -n "$reason" ] || reason="$all"
+    [ -n "$reason" ] || continue
+    printf '%s\t%s\n' "$f" "$reason"
+  done | LC_ALL=C sort
+  return 0
+}
+
 echo "=============================================="
 echo " Context audit: $(basename "$ROOT")"
 echo " $TODAY"

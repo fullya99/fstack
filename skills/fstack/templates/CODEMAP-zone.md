@@ -12,24 +12,6 @@
 
 ---
 
-## Tree
-
-```
-{{ZONE}}/
-├── <dir or file>    # role in one line
-└── <dir or file>    # role in one line
-```
-
----
-
-## Entry points
-
-| Entry | File | Called by |
-|---|---|---|
-| <name> | `<path>:<line>` | <route, command, event, other zone> |
-
----
-
 ## Flow
 
 <The nominal path through the zone, in three to six steps, with the files crossed.>

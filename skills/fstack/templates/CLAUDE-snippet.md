@@ -16,7 +16,7 @@ index, `docs/decisions/` holds the choices already made.
 **Never read `archives/` on resume**, it is false or cold by construction. To search it, go
 through the `fstack` skill, which returns the provenance with the excerpt.
 
-**At the end of a session**, run `/fstack:debrief` (`$fstack debrief` in Codex) or ask to tidy the project.
+**At the end of a session**, run `/fstack:debrief` if the plugin is loaded (`$fstack debrief` in Codex), or ask to tidy the project.
 
 - A lasting preference goes in this file, not in the tool's automatic memory, so that memory does not fill up first.
 - No silent deletion: what is obsolete goes in `archives/` with its reason.
@@ -27,9 +27,15 @@ through the `fstack` skill, which returns the provenance with the excerpt.
 - This file aims at 100 lines and carries neither state nor story.
 - Never a secret in a tracked file. Say where the key is, not what it is worth.
 
+## Done means
+
+You are done when `<the project's verification command>` passes. Include its output when you
+report back. If a check looks wrong, or you cannot reach something you need, stop and say what is
+blocking you instead of working around it.
+
 <!-- fstack:orchestration -->
 ## Orchestration
 
 - The main session orchestrates and keeps the judgment: framing, arbitration, irreversible decision, validation.
-- Each task goes to the cheapest `fstack:<profile>` that meets its done criterion.
-- The detail is in the `DELEGATION.md` reference of the `fstack` skill.
+- Each task goes to the cheapest sub-agent profile that meets its done criterion. The fstack profiles exist only if the plugin is loaded, without it the lines read as a split into steps you verify yourself.
+- The detail is in the `DELEGATION.md` reference of the `fstack` skill, if the plugin is loaded.

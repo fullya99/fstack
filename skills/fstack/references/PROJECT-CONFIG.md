@@ -139,4 +139,9 @@ disabling of the check.
 `ctx-truth.sh` also reads `lien`: a `lien` pattern covers the same claims as a `verite` pattern.
 For a count, the pattern is the directory, with or without a trailing `/`.
 
+**`secret=` is bounded.** The pattern names a file. An entry `secret=**`, `secret=*` or an empty
+`secret=` would silence the whole check, so the audit reports it as a blocker. The block lives in a
+file the model edits at every debrief, so a loosened exception should be reviewed: keep
+`CODEMAP.md` under `CODEOWNERS`, see `references/HARD-RULES.md`.
+
 Submodules are not declared, they are read from `.gitmodules`.

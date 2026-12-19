@@ -40,6 +40,9 @@ next step. For a plan, it also says whether the plan file changed since queuing 
 disappeared. Changed: reread the plan before the prompt, the plan rules. Not found: execute
 nothing and say so. Once read, the entry is marked played and the hook stops announcing it.
 
+**No queue** (fresh clone, cloud session, other machine): the resume starts from the `TODOS.md`
+block and the plan it names, which sits in the repo.
+
 **One plan per session.** A plan's prompt drives the whole session. Once that plan is finished or
 interrupted, other entries may remain in the queue. Do not chain them: debrief, then reset the
 context and run `open` again. After a handover, which loads almost nothing, playing the next plan

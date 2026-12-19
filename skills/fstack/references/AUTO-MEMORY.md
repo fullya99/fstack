@@ -9,9 +9,10 @@
 ls ~/.claude/projects/<project path>/memory/
 ```
 
-The folder name is the project's absolute path with every non-alphanumeric character turned into a
-dash, for example `-home-ana-code-my-app`. A copy of the repo elsewhere on the machine therefore
-has its own memory.
+The folder name is the absolute path of the git repository with every non-alphanumeric character
+turned into a dash, for example `-home-ana-code-my-app`. All the worktrees and subdirectories of one
+repo share one memory, and outside a git repo the project root is used. A separate clone elsewhere
+on the machine has its own ([memory](https://code.claude.com/docs/en/memory.md)).
 
 | Fact | Consequence |
 |---|---|
@@ -29,12 +30,14 @@ memory, elsewhere and under other rules, this skill does not cover it.
 List what exists first.
 
 ```bash
-D=$(if command -v cygpath >/dev/null 2>&1; then cygpath -w "$PWD"; else pwd; fi)
+R=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null | sed 's|/\.git$||')
+D=$(if command -v cygpath >/dev/null 2>&1; then cygpath -w "${R:-$PWD}"; else printf '%s' "${R:-$PWD}"; fi)
 M=~/.claude/projects/$(printf '%s' "$D" | sed 's/[^A-Za-z0-9]/-/g')/memory
 wc -l "$M/MEMORY.md" && ls "$M"
 ```
 
-Under Git Bash, `pwd` gives `/d/Dossier/Projet` while Claude Code names the folder from the Windows
+The path is the main repo's, not a worktree's. If the folder is not found, `/memory` lists where
+Claude Code keeps the files. Under Git Bash, a path gives `/d/Dossier/Projet` while Claude Code names the folder from the Windows
 path (`D:\Dossier\Projet` gives `D--Dossier-Projet`), hence `cygpath -w`.
 
 If absent, there is nothing to drain, the phase closes in one line. Otherwise, each entry gets a
@@ -45,7 +48,8 @@ single fate, following the project's ADR grid or, failing that, this one.
 | Decision and its why | `docs/decisions/ADR-NNNN-*.md` |
 | Module pitfall | the `docs/modules/<module>.md` page, or its zone's map |
 | Pitfall with no module | `docs/pitfalls/` if the project has one, otherwise the sensitive zones section of `CODEMAP.md`, never both in the same project |
-| Lasting operator preference about the project | `CLAUDE.md`, if the budget allows |
+| Lasting preference of the team about the project | `CLAUDE.md`, if the budget allows |
+| Lasting preference of one person about the project | `CLAUDE.local.md`, added to `.gitignore`. It hides `AGENTS.md` from Claude Code ([memory](https://code.claude.com/docs/en/memory.md)) |
 | Environment constraint, access, tool | `CODEMAP.md`, dependencies section |
 | Dated external fact | `docs/radar/` or a log entry |
 | Copy of what already exists | deleted |

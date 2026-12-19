@@ -10,7 +10,15 @@ SEC=1
 for f in CODEMAP.md TODOS.md CHANGELOG.md; do
   if [ -f "$f" ]; then ok "$f"; else warn "$f missing"; fi
 done
-if [ ! -f CLAUDE.md ]; then
+if [ ! -f CLAUDE.md ] && [ -f .claude/CLAUDE.md ]; then
+  # Claude Code loads ./CLAUDE.md or ./.claude/CLAUDE.md: the second is a valid support of the
+  # project rules, read like the first.
+  if ! grep -q '[^[:space:]]' .claude/CLAUDE.md 2>/dev/null; then
+    warn ".claude/CLAUDE.md is empty. The project rules have no support" .claude/CLAUDE.md
+  else
+    ok ".claude/CLAUDE.md"
+  fi
+elif [ ! -f CLAUDE.md ]; then
   info "CLAUDE.md absent, the project rules have no support"
 elif [ -n "$CLAUDE_REDIRECT" ]; then
   info "CLAUDE.md is only a redirect to $CLAUDE_REDIRECT, that file carries the rules"

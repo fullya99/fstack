@@ -1,0 +1,20 @@
+# .github/workflows/fstack.yml
+# One job: fstack's checks on every pull request. It fails on a blocker of the audit or a false
+# claim in the docs, never on a plain warning. Your own tests belong to your own job.
+# Replace {{FSTACK_REF}} with the tag of the fstack version you use, setup does it for you.
+name: fstack
+
+on:
+  pull_request:
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: fstack checks
+        env:
+          FSTACK_REF: "{{FSTACK_REF}}"
+        run: bash scripts/fstack-gate.sh --ci

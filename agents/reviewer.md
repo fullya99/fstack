@@ -1,7 +1,7 @@
 ---
 name: reviewer
 description: Review a diff adversarially against its criteria, with a fresh context. Choose before delivering, on a change already written. Not for writing or fixing it (builder), nor for running the checks (tester).
-disallowedTools: Edit, Write, NotebookEdit
+disallowedTools: Edit, Write, NotebookEdit, Agent
 model: sonnet
 effort: high
 maxTurns: 200

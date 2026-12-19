@@ -13,7 +13,7 @@ Target 100 lines, warning at 150, blocker at 200. Four sections, in this order a
 # <project name>
 
 <Two sentences. What the project does, and the one thing a newcomer must know
-before touching the code.>
+before touching the code. No tour of the folders, that is `CODEMAP.md`.>
 
 ## Commands
 
@@ -41,7 +41,8 @@ before touching the code.>
 exist in `package.json`, it does not go here.
 
 **The constraints section only takes what has no exception.** A rule with an "except in..." goes to
-a page, and its exception with it.
+a page, and its exception with it. Each constraint gives its reason, and a rule that must be
+applied also has a hard exit, see `references/HARD-RULES.md`.
 
 **The pointer table is what keeps the file at 50 lines.** Without it, everything flows back up. Its
 left column states the situation, not the domain: it decides whether the page opens. A table that

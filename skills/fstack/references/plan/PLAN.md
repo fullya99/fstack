@@ -26,7 +26,9 @@ In this order. The template to fill in is `templates/plan.md`.
 8. **Deviation log.** What we allowed ourselves against a gate, and why. A forced gate with no
    entry here is a plan that started drifting before the first task.
 9. **Design.** The changes, file by file.
-10. **Tasks.** The format is fixed below and applies as is.
+10. **Tasks.** The format is fixed below and applies as is. A task is its result and its end
+    criterion, not a list of gestures. For a Feature, Migration or Refactor, task 0 writes the
+    acceptance tests first, shows them failing, then stops for a human reread.
 11. **Team split.** Which batches run in parallel, which in series, and why, with one role per
     batch, taken from `references/DELEGATION.md`. Two batches touching the same files never start
     together.
@@ -39,6 +41,9 @@ In this order. The template to fill in is `templates/plan.md`.
     unchecked task, what is already validated and not redone, the command that gives the state of
     the terrain (tests, lint, the project's git status). It is updated as execution goes, not frozen
     when the plan is written.
+16. **Execution prompt.** The prompt of phase 5, pasted in full. A fresh clone has no brief queue,
+    the plan is what it finds. It carries what ends the run (`<stop>`) and where the result goes
+    and who signs (`<delivery>`: branch, pull request, who merges).
 
 ## 2. Task format
 
@@ -56,8 +61,10 @@ Reused as is, with no variation from one plan to the next.
 - consumes: <exact signatures>
 - produces: <exact signatures>
 
-**Steps**
-- [ ] <one verifiable action, two to five minutes>
+**Result**: <what is true when the task is done>
+
+**Steps** (optional, only when the order matters)
+- [ ] <one verifiable action>
 - [ ] <...>
 
 **Verification**: <the command or observation that says the task is done>

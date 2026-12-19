@@ -88,6 +88,10 @@ The phase the operator lives through, it stays light.
 otherwise `plans/<slug>.md` at the project root, slug in lowercase and hyphens. Never outside the
 project. On a small task, propose adding the steps to the existing tracker.
 
+A task is its result and its end criterion, its steps are optional. For a Feature, Migration or
+Refactor, task 0 writes the acceptance tests first, shows them failing, and stops for a human
+reread (`references/plan/PLAN-TYPES.md`).
+
 Write from `templates/plan.md`. Skeleton, task format and prohibitions ("TBD", invented path,
 step without verification) in `references/plan/PLAN.md`, type-specific sections in
 `references/plan/PLAN-TYPES.md`.
@@ -147,12 +151,12 @@ directions (`references/plan/PLAN.md`, section 2), and each batch has its profil
 
 ### Phase 5. The prompt
 
-A single block, never in a project file. It addresses a fresh session, with no residue from the
+A single block, never a file of its own (the plan's `Execution prompt` section carries a copy). It addresses a fresh session, with no residue from the
 exploration, which each platform allows in its own way (in Claude Code, a new session or
 `/clear`). Order, long context first: the plan to read in full, the locked decisions restated,
-what is not touched, the invariants, the team, the steps with their verification gate, the start
-last. Tags `<plan>`, `<decisions>`, `<off_limits>`, `<invariants>`, `<team>`, `<steps>`,
-`<start>`.
+what is not touched, the invariants, the team, the steps with their verification gate, what stops
+the run, where the result goes, the start last. Tags `<plan>`, `<decisions>`, `<off_limits>`,
+`<invariants>`, `<team>`, `<steps>`, `<stop>`, `<delivery>`, `<start>`.
 
 The team reuses the profiles of the split. Anatomy, wording and example in
 `references/plan/PROMPT.md`.
@@ -169,7 +173,23 @@ folder and no home folder to fall back to).
 then enough to restart, the phase 5 prompt is optional.
 
 **End of phase**: the script answered that it stored the prompt in the brief queue with the entry's
-name, or the block is in the chat, and its seven tags are present.
+name, or the block is in the chat, and its nine tags are present.
+
+**Native plan mode and `/goal`** (Claude Code). Two things share the word: the permission mode
+and the fstack plan. They complement each other. Entering through plan mode is fine, fstack adds
+the research, the counter-review and the queued prompt, and writes `plans/<slug>.md` once plan
+mode is left, since plan mode may refuse the write. `plansDirectory: plans` in the project
+settings keeps one folder of plans. To drive the execution, the prompt may end on a `/goal` line,
+see `references/plan/PROMPT.md`.
+
+**Run it in the cloud** (Claude Code). A cloud session starts from a fresh clone: no brief queue,
+no marker, only what is pushed. Commit and push the plan, then
+`claude --cloud "Execute plans/<slug>.md"`. A project thread in the cloud loads neither the repo's
+deny rules nor its hooks, and user-scope plugins are not there. The plan's Restart notes and its
+`Execution prompt` section are what the thread reads. A cloud session is resumed with
+`--teleport`, not through the queue. For a plan whose batches are independent, a coordinator
+session can spread them over three threads at most, each with its own end criterion and a plain
+request.
 
 ## Several plans in the same session
 

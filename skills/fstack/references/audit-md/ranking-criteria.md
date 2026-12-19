@@ -1,7 +1,8 @@
 # Ranking criteria
 
-Loaded in phase 3, when a block resists the phase 3 ranking table. The four labels are exclusive:
-a block gets one, never two.
+Loaded in phase 3, when a block resists the phase 3 ranking table. The labels are exclusive:
+a block gets one, never two. `ENFORCE` is a `ROOT` rule with no exception that must hold even if
+the model errs, see `references/HARD-RULES.md`.
 
 ## The test, in order
 
@@ -24,10 +25,13 @@ In it: what the project is in two sentences, the build, test and lint commands, 
 exception, the links to pages.
 
 ```markdown
-Never commit to `main`. Work goes through a branch and a PR.
+Never commit to `main`: work goes through a branch and a PR, so the history stays reviewable.
 ```
 
-True everywhere, no exception, one line. That is the target format.
+True everywhere, no exception, one line with its reason. That is the target format. It is also the
+typical rule to enforce: a sentence is still up to the model, so the phase 3 report proposes a
+branch rule, a hook or a deny for it, and the root keeps the sentence. See
+`references/HARD-RULES.md`.
 
 A useful doubt: if you can name a folder or a task where the rule does not apply, it is not
 `ROOT`.
@@ -39,8 +43,9 @@ an integration.
 
 This label does all the shortening work, and it should carry the majority of the blocks of an
 overlong file. It calls for a second choice, the exit, and that choice matters as much as the
-ranking: a constraint that must be applied never goes into a linked page, it goes to a path-scoped
-rule or a skill. See `four-layers.md`.
+ranking: a constraint that must be applied never goes into a linked page. If it is tied to a
+folder or a task it goes to a path-scoped rule or a skill, if it must hold everywhere it stays at
+the root. See `four-layers.md`.
 
 ```markdown
 Alembic migrations are generated with `alembic revision --autogenerate`, then reviewed
@@ -101,3 +106,4 @@ it. That is what lets the operator refuse case by case.
 | A security rule, even unverifiable | it stays at the root. A guardrail is not moved on a hunch |
 | A constraint that no exit can hold | it stays at the root, even if that lengthens it. A lost constraint costs more than ten lines |
 | A rule that comes from user scope | you do not touch it, you flag it |
+| A rule that is one person's preference | `CLAUDE.local.md`, git-ignored, proposed to the operator |

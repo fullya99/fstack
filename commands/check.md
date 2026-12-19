@@ -1,7 +1,8 @@
 ---
 description: Checks CLAUDE.md and AGENTS.md against the code and trims what can be trimmed.
-argument-hint: [file or folder, empty = the repo]
-allowed-tools: Bash(bash "${CLAUDE_PLUGIN_ROOT}/skills/fstack/scripts/ctx-mode.sh" *)
+argument-hint: "[file or folder, empty = the repo]"
+allowed-tools:
+  - Bash(bash "${CLAUDE_PLUGIN_ROOT}/skills/fstack/scripts/ctx-mode.sh" *)
 ---
 To check first: $ARGUMENTS
 

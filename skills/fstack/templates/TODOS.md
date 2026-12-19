@@ -21,6 +21,9 @@
 
 **Check the terrain**: `git log --oneline -10 && git status -s` <replace with the command that proves the state announced above: tests, build or check script>
 
+<!-- Optional line, only when the state lives outside the repo (a service, a database, a DNS record,
+     a cloud resource): **External state**: `<command that reads it>`, expected: <value>. -->
+
 ---
 
 <!-- No "what this session produced" section, that is CHANGELOG. No ticked box, a finished task

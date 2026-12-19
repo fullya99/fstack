@@ -73,7 +73,8 @@ about the project.
 > Twenty lines describing the project architecture, the folder list, the history of rewrites.
 
 Useful, but not an instruction. It does not go to `DELETE`, it goes to `DOC`, or into a
-`CODEMAP.md` if the project has one. This form is the first cause of a 400-line root file.
+`CODEMAP.md` if the project has one. This form is the first cause of a 400-line root file. A
+description of the tree that no longer matches goes to the `CODEMAP`, not to the root.
 
 ## 8. The dead rule
 
@@ -89,6 +90,36 @@ it goes to `ARCHIVE` or `DELETE`.
 FALSE  glob  L42  src/legacy/**/*.js  matches no file
 ```
 
+## 9. Emphasis
+
+> "IMPORTANT: NEVER push to main." · "You MUST run the tests."
+
+Capitals do not make a line applied. If the rule has no exception, it wants a hook or a deny rule,
+see `references/HARD-RULES.md`. Otherwise it goes back to a plain sentence with its reason.
+Capitals inside a code block are not counted.
+
+## 10. An effort formula
+
+> "Think hard." · "Be thorough." · "Ultrathink."
+
+Effort is a setting, not a sentence: the `effort` key of an agent file, or the session setting. The
+line is proposed for deletion, with a pointer to the setting.
+
+## 11. The fix for an old mistake
+
+> "Do not truncate the file when you edit it." · "Always repeat the question before answering."
+
+A line added to work around a model's old habit may no longer be needed. When it is older than the
+current model, you do not delete it, you ask the operator to confirm that the mistake no longer
+comes back. The date comes from the line's last commit.
+
+## 12. A rule with no reason
+
+> "Never use `--force`."
+
+Kept, the rule needs its reason in one line, otherwise nobody can tell when it stops applying. You
+do not invent the reason, you ask the operator in phase 4.
+
 ## The reasons table, for the report
 
 A deletion is justified by one of the reasons below, never by "useless".
@@ -103,3 +134,5 @@ A deletion is justified by one of the reasons below, never by "useless".
 | `meta` | politeness, role, off-topic for the project |
 | `dead` | broken reference, no value as a trace |
 | `duplicate` | said elsewhere, in the same file or on a page |
+| `emphasis` | capitals or an effort formula, replaced by a plain sentence or a setting |
+| `old-fix` | workaround of an old mistake, confirmed gone by the operator |

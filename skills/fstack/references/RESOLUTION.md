@@ -24,7 +24,9 @@ hand-placed copy that has gone stale.
 
 An installed plugin exists in two copies. `cache/<marketplace>/<plugin>/<version>/` holds the
 version actually installed, `marketplaces/<marketplace>/` holds the tip of the repo's `master`.
-The cache is searched first, and `sort -r` takes the highest version when several are cached.
+The cache is searched first, and the highest version comes first when several are cached. A plain
+`sort -r` ranks 1.0.9 before 1.0.10, so the loop pads each number of the version directory with
+`awk` and sorts on that key. It needs neither `sort -V`, which some BSD systems lack, nor bash 4.
 Without that order, a single `find` returns both and takes whichever the traversal yields first,
 which picks at random as soon as the repo has moved past the installed version.
 

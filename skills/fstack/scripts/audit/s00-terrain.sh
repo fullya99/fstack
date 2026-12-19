@@ -49,12 +49,25 @@ if [ -n "$COMPETING" ]; then
   for c in $COMPETING; do
     case "$c" in
       AGENTS.md)
-        if [ -f CLAUDE.md ] && agents_linked; then
+        # The project instructions are CLAUDE.md or, failing that, .claude/CLAUDE.md. A
+        # .claude/CLAUDE.md that imports @../AGENTS.md links the two like the root one. A
+        # relative import resolves from the file that holds it: @AGENTS.md and @./AGENTS.md
+        # there point at .claude/AGENTS.md, not at the root one.
+        DIR_CLAUDE=""
+        if [ -f CLAUDE.md ]; then DIR_CLAUDE=CLAUDE.md; elif [ -f .claude/CLAUDE.md ]; then DIR_CLAUDE=.claude/CLAUDE.md; fi
+        if [ "$DIR_CLAUDE" = CLAUDE.md ] && agents_linked; then
           info "AGENTS.md is linked to CLAUDE.md (symbolic link or @AGENTS.md), a single source of rules"
-        elif [ -f CLAUDE.md ]; then
-          warn "AGENTS.md and CLAUDE.md coexist. Claude Code does not read AGENTS.md, Codex does not read CLAUDE.md. Without a link, two sources diverge in silence. The link is an @AGENTS.md line at the top of CLAUDE.md, or a symbolic link"
+        elif [ "$DIR_CLAUDE" = .claude/CLAUDE.md ] && grep -qE '^[[:space:]]*@\.\./AGENTS\.md[[:space:]]*$' .claude/CLAUDE.md 2>/dev/null; then
+          info "AGENTS.md is linked to CLAUDE.md (.claude/CLAUDE.md imports it), a single source of rules"
+        elif [ -n "$DIR_CLAUDE" ]; then
+          warn "AGENTS.md and CLAUDE.md coexist. While a CLAUDE.md exists, Claude Code does not read AGENTS.md: it reads it only when no CLAUDE.md, .claude/CLAUDE.md or CLAUDE.local.md exists (since 2.1.277). Codex does not read CLAUDE.md. Without a link, two sources diverge in silence. The link is an @AGENTS.md line at the top of CLAUDE.md, or a symbolic link"
         else
           info "AGENTS.md present, it carries the rules here. The convention grafts onto it instead of creating a CLAUDE.md"
+          # A CLAUDE.local.md counts as project instructions: its presence takes AGENTS.md out
+          # of what Claude Code loads, and it is usually not committed.
+          if [ -f CLAUDE.local.md ]; then
+            info "CLAUDE.local.md hides AGENTS.md from Claude Code: AGENTS.md is read only when no CLAUDE.md, .claude/CLAUDE.md or CLAUDE.local.md exists"
+          fi
         fi ;;
       memory-bank|.roo)
         warn "$c present, it is a competing agent memory convention. It carries the same knowledge as the pillars, and two copies diverge. Choose which one holds and archive the other" ;;

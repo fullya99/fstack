@@ -16,7 +16,8 @@ Load `style-redaction` before writing. If it is missing, apply the language decl
 Six phases for a trim or an audit: 1 inventory, 2 verification against the code, 3 ranking,
 4 contradictions, 5 restructuring, 6 report then validation. "Just check whether it is true" stops after phase 2. A specific
 block to move out goes through phases 3 and 5. Adding a rule or writing a file from scratch is out
-of scope: the mode moves and deletes, it does not invent.
+of scope: the mode moves and deletes, it does not invent. A rule kept without a reason is not
+completed by you, you ask the operator for the reason (phase 4).
 
 ## The readers
 
@@ -24,9 +25,12 @@ Claude Code reads `CLAUDE.md`, `.claude/CLAUDE.md`, `CLAUDE.local.md`, nested `C
 `.claude/rules/*.md` and `.claude/agents/*.md`. Codex, Hermes Agent and OpenClaw read `AGENTS.md`
 (Hermes also reads `CLAUDE.md`), Cursor, Windsurf and Cline their own rules files.
 
-**Claude Code does not read `AGENTS.md`.** A repo carrying both files runs two sources that
-diverge without anything saying so. The link is an `@AGENTS.md` line at the top of `CLAUDE.md`, or
-a symbolic link. Two files without a link are noted in phase 2.
+**Claude Code reads `AGENTS.md` only when no `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md`
+sits in the folder or above it**, from 2.1.277
+([memory](https://code.claude.com/docs/en/memory.md)). A repo carrying both files runs two sources
+that diverge without anything saying so, and a `CLAUDE.local.md` is enough to hide `AGENTS.md`. The
+link is an `@AGENTS.md` line at the top of `CLAUDE.md`, or a symbolic link. Two files without a
+link are noted in phase 2.
 
 Everything that lives outside the repo (`~/.claude/`, `~/.agents/`, `~/.codex/`, `~/.hermes/`, the
 managed policy) is flagged in the inventory without touching it. No instruction is universal:
@@ -148,6 +152,12 @@ A block is a rule: a bullet, a paragraph, a short section. It gets a label.
 | `MOVE` | true, but only serves one task, folder or module | one of the three lower layers |
 | `ARCHIVE` | was true, keeps trace value | `archives/`, with its date and the reason |
 | `DELETE` | false with nothing to keep, or meaningless | deleted, listed with the proof |
+| `ENFORCE` | true, no exception, and it must hold even if the model errs | a hard exit, plus one sentence with its reason at the root |
+
+For `ENFORCE`, ask the question first: if Claude gets this wrong once, can you undo it? If not, the
+rule takes one of four exits: deny, hook, CI, or judgment when it has exceptions. `ENFORCE` takes the place
+of `ROOT` for that block, and the sentence stays at the root. You propose the fragment as a diff, you write nothing, and the
+fragment is in `references/HARD-RULES.md`.
 
 `MOVE` calls for a second choice, the layer.
 
@@ -158,9 +168,11 @@ A block is a rule: a bullet, a paragraph, a short section. It gets a label.
 | Zone map | `CODEMAP.md` or a subfolder's map | when working in the zone |
 | Page | `docs/<topic>.md`, linked from the root | if the agent opens the link |
 
-A procedure that gets replayed becomes a skill. **A constraint that must be enforced never goes in
+A procedure that gets replayed becomes a skill. **A constraint that must be applied never goes in
 a page**, a bare link guarantees nothing: rule with `paths` if it is specific to a folder,
-otherwise it stays at the root, even if that lengthens it. Detail in
+otherwise it stays at the root, even if that lengthens it. A rule with `paths` is not read by the
+auto mode classifier and is dropped by a compaction, so what must hold without condition does not
+go there. Detail in
 `references/audit-md/four-layers.md`, edge cases in `references/audit-md/ranking-criteria.md`.
 
 Put in `DELETE` what the agent already does by default, what a linter enforces, what is too
@@ -176,13 +188,22 @@ against the root. For each you show both versions, their location and date, and 
 operator**. You never decide. An open contradiction blocks the ranking of its two blocks, not the
 rest.
 
+Read `~/.claude/CLAUDE.md` and `~/.claude/rules/` too, **without writing to them**. Neither set
+overrides the other, and when a user rule and a project rule conflict Claude may follow either
+([memory](https://code.claude.com/docs/en/memory.md)), so a conflict is shown and asked.
+
+For each kept rule that carries no reason, ask the operator for it in one question. You do not
+write it yourself. A line older than the current model that works around an old mistake is asked
+the same way: does the mistake still come back?
+
 ### Phase 5. Restructuring
 
 The root aims for **100 lines**, warning at **150**, blocker at **200** (thresholds from
 `references/BUDGET.md`), unless a threshold is declared in the `contexte:convention` block. It
 carries the project in two sentences, the real commands, the constraints without exception and the
 pointer table. Each line of the table gives the situation before the path ("You add a migration",
-then `docs/migrations.md`), otherwise it does not get opened.
+then `docs/migrations.md`), otherwise it does not get opened. A constraint kept at the root carries
+its reason in the same line.
 
 A page says when it applies and covers a single topic, from 15 to 150 lines. A rule with `paths`
 carries a glob that matches at least one file. **No `@import` to lighten**, it loads at startup.
@@ -211,12 +232,18 @@ Proposals on agents (alias, replacement by a profile) and `globs:` to convert co
 diff. The operator approves, corrects or refuses block by block, you write only afterward. Then
 rerun the check: a second pass must change nothing, otherwise phase 3 ranked badly.
 
+The report ends with **what you run yourself**, which you cannot run for them: `/doctor
+prompt-audit` (the official audit of `CLAUDE.md`, rules, skills and agents, to rerun at each new
+model), `/context all` (what really loads at launch, `CLAUDE.local.md` included) and `/permissions`
+(the rules in force). Sources: [memory](https://code.claude.com/docs/en/memory.md). The `ENFORCE`
+fragments are pasted by the operator, never by you.
+
 ## Invariants
 
 - No write before the report is validated, no work on a dirty git tree.
 - No `FALSE` without a rerunnable proof, no contradiction decided without the operator.
 - No invention: you move, you delete, you replace a false value with the true one.
-- No broken link, no parallel tree, no change outside the repo.
+- No broken link, no parallel tree, no change outside the repo, no write to a settings file.
 - No rewrite of an agent's body, no `@import` to lighten.
 
 ## References
@@ -228,3 +255,4 @@ rerun the check: a second pass must change nothing, otherwise phase 3 ranked bad
 | `references/audit-md/anti-patterns.md` | phase 3, justifying a `DELETE` |
 | `references/audit-md/templates.md` | phase 5, root and page templates |
 | `references/audit-md/agent-files.md` | phase 2, repo that declares subagents |
+| `references/HARD-RULES.md` | phase 3, label `ENFORCE`, and the fragments of the report |

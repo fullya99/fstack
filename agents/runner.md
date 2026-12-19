@@ -1,6 +1,7 @@
 ---
 name: runner
 description: "Apply a mechanical gesture already decided: renaming, supplied patch, regeneration, move. Choose when the brief says exactly what to do. Not when you must decide how (builder)."
+disallowedTools: Agent
 model: sonnet
 effort: low
 maxTurns: 200

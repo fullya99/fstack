@@ -113,16 +113,48 @@ check_path() { # <line> <token>
 
 # --- globs -------------------------------------------------------------------
 
+expand_braces() { # <glob>: one glob per line, the first {a,b} group expanded, recursively
+  local g="$1" pre rest body post alt
+  case "$g" in
+    *'{'*','*'}'*)
+      pre="${g%%\{*}"; rest="${g#*\{}"; body="${rest%%\}*}"; post="${rest#*\}}"
+      printf '%s\n' "$body" | tr ',' '\n' | while IFS= read -r alt; do
+        expand_braces "$pre$alt$post"
+      done ;;
+    *) printf '%s\n' "$g" ;;
+  esac
+}
+
+# Files that match a glob, brace groups included: a {a,b} glob is alive if one branch is.
+glob_count() { # <glob> -> number of files in GLOB_NB
+  local total=0 g n v best
+  GLOB_NB=0
+  while IFS= read -r g; do
+    [ -n "$g" ] || continue
+    # find treats * as any run of characters, separator included, so ** folds into * and
+    # src/**/x.ts reads src/*/x.ts. A **/ also stands for no folder at all (src/x.ts): the
+    # second variant drops it. The larger of the two counts is kept.
+    best=0
+    for v in "$(printf '%s' "$g" | sed 's|\*\*|*|g')" "$(printf '%s' "$g" | sed -e 's|\*\*/||g' -e 's|\*\*|*|g')"; do
+      pattern="$v"
+      # find returns paths that start with $ROOT: the pattern anchors there, otherwise --root <dir>
+      # never matches anything.
+      case "$pattern" in /*) pattern="${pattern#/}" ;; ./*) pattern="${pattern#./}" ;; esac
+      pattern="$ROOT/$pattern"
+      n="$(find "$ROOT" -path "$pattern" -not -path '*/node_modules/*' 2>/dev/null | wc -l | tr -d ' ')"
+      [ "$n" -le "$best" ] || best="$n"
+    done
+    total=$((total + best))
+  done <<EOT
+$(expand_braces "$1")
+EOT
+  GLOB_NB="$total"
+}
+
 check_glob() { # <line> <token>
-  # find treats * as any run of characters, separator included,
-  # so ** folds into * without changing the result.
-  pattern="$(printf '%s' "$2" | sed 's|\*\*|*|g')"
-  # find returns paths that start with $ROOT: the pattern anchors there, otherwise --root <dir>
-  # never matches anything.
-  case "$pattern" in /*) pattern="${pattern#/}" ;; ./*) pattern="${pattern#./}" ;; esac
-  pattern="$ROOT/$pattern"
   # nb, not n: n is the line counter of read_file(), overwriting it shifts the whole report.
-  nb="$(find "$ROOT" -path "$pattern" -not -path '*/node_modules/*' 2>/dev/null | wc -l | tr -d ' ')"
+  glob_count "$2"
+  nb="$GLOB_NB"
   if [ "$nb" -gt 0 ]; then
     note TRUE glob "$1" "$2" "$nb file(s)"
   else
@@ -228,10 +260,58 @@ is_command() { # <token>
   grep -qE '^(npm|pnpm|yarn|bun|make|just|poetry|uv|pipenv|hatch|tox|pytest|ruff|mypy|cargo|go|bash|sh|python3?|node|docker|git|gh|terraform|kubectl) ' <<<"$1"
 }
 
+# The `paths:` of a rule's frontmatter: globs that decide when the rule loads. One that matches
+# no file is a dead rule, and nothing says so. Forms read: a block list, a single value, an
+# inline [a, b] list. The line number is that of the entry. A brace group is split outside
+# its own commas.
+frontmatter_paths() { # <file> -> `line<TAB>glob`, one per entry
+  awk '
+    function out(s,   q) {
+      gsub(/^[ \t]+|[ \t\r]+$/, "", s)
+      q = substr(s, 1, 1)
+      if ((q == "\"" || q == "\047") && length(s) >= 2 && substr(s, length(s), 1) == q) s = substr(s, 2, length(s) - 2)
+      if (s != "") print NR "\t" s
+    }
+    function emit(v,   i, c, depth, cur) {
+      depth = 0; cur = ""
+      for (i = 1; i <= length(v); i++) {
+        c = substr(v, i, 1)
+        if (c == "{") depth++
+        else if (c == "}") depth--
+        if (c == "," && depth <= 0) { out(cur); cur = "" } else cur = cur c
+      }
+      out(cur)
+    }
+    NR == 1 { if ($0 !~ /^---[ \t]*$/) exit; next }
+    /^---[ \t]*$/ { exit }
+    /^paths:/ {
+      v = $0; sub(/^paths:[ \t]*/, "", v); sub(/[ \t]+#.*$/, "", v)
+      if (v == "") { inp = 1; next }
+      inp = 0
+      if (v ~ /^\[.*\]$/) v = substr(v, 2, length(v) - 2)
+      emit(v); next
+    }
+    inp && /^[ \t]*-[ \t]+/ { v = $0; sub(/^[ \t]*-[ \t]+/, "", v); sub(/[ \t]+#.*$/, "", v); out(v); next }
+    inp && /^[ \t]*$/ { next }
+    { inp = 0 }
+  ' "$1"
+}
+
+check_frontmatter_paths() { # <file>
+  local tab ln g
+  tab="$(printf '\t')"
+  frontmatter_paths "$1" | while IFS="$tab" read -r ln g; do
+    [ -n "$g" ] || continue
+    is_template "$g" && continue
+    check_glob "$ln" "$g"
+  done
+}
+
 read_file() { # <file>
   file="$1"
   fence=0
   n=0
+  check_frontmatter_paths "$file"
   while IFS= read -r line || [ -n "$line" ]; do
     n=$((n + 1))
     case "$line" in

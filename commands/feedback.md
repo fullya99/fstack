@@ -1,7 +1,8 @@
 ---
 description: Session feedback for the fstack maintainer. Rereads the session, drafts an issue outside the repo, runs the privacy filter, shows it to you, and sends it only after your explicit yes.
-argument-hint: [free note on what got in the way, optional, draft to stop at the draft]
-allowed-tools: Bash(bash "${CLAUDE_PLUGIN_ROOT}/skills/fstack/scripts/ctx-mode.sh" *)
+argument-hint: "[free note on what got in the way, optional, draft to stop at the draft]"
+allowed-tools:
+  - Bash(bash "${CLAUDE_PLUGIN_ROOT}/skills/fstack/scripts/ctx-mode.sh" *)
 ---
 Session note: $ARGUMENTS
 

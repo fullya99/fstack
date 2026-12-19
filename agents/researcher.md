@@ -1,7 +1,7 @@
 ---
 name: researcher
 description: "Find information outside the project, sourced and dated: official documentation, the current version of a tool, the state of a practice. Choose when the answer lives outside the repo. Not for digging through the repo itself (explorer)."
-disallowedTools: Edit, Write, NotebookEdit
+disallowedTools: Edit, Write, NotebookEdit, Agent
 model: sonnet
 effort: medium
 maxTurns: 200

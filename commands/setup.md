@@ -1,7 +1,8 @@
 ---
 description: Installs the context convention in the current project, without overwriting anything.
-argument-hint: [project profile, optional]
-allowed-tools: Bash(bash "${CLAUDE_PLUGIN_ROOT}/skills/fstack/scripts/ctx-mode.sh" *)
+argument-hint: "[project profile, optional]"
+allowed-tools:
+  - Bash(bash "${CLAUDE_PLUGIN_ROOT}/skills/fstack/scripts/ctx-mode.sh" *)
 ---
 Imposed profile: $ARGUMENTS
 

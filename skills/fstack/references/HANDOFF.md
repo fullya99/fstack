@@ -12,6 +12,13 @@
 As long as the answer is no, the debrief is not done. A longer summary in the chat does not fix
 that, since the chat is going away.
 
+## Resume or start cold
+
+- The context is healthy and the work stops mid-batch: resume the session by its name, where the
+  platform allows it. In Claude Code, `claude --resume <name>` brings back history and mode.
+- The context is polluted, or the work moves to another machine: debrief, then a brief. Starting
+  cold costs the context, so the debrief comes first.
+
 ---
 
 ## Cold-resume simulation

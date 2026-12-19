@@ -122,7 +122,40 @@ if [ -f CLAUDE.md ] && grep -q '[^[:space:]]' CLAUDE.md 2>/dev/null; then
     measure "$CLAUDE_REDIRECT" "$CLAUDE_REDIRECT (carries the rules of CLAUDE.md)" 150 200 40000 CLAUDE.md
     CLAUDE_READ="$CLAUDE_REDIRECT"
   fi
+elif [ ! -f CLAUDE.md ] && [ -f .claude/CLAUDE.md ] && grep -q '[^[:space:]]' .claude/CLAUDE.md 2>/dev/null; then
+  # .claude/CLAUDE.md carries the project rules when there is no root CLAUDE.md. It is
+  # measured like it, under the same thresholds and the same `seuils:` and `ajourne:` key.
+  measure .claude/CLAUDE.md ".claude/CLAUDE.md" 150 200 40000 CLAUDE.md
+  CLAUDE_READ=.claude/CLAUDE.md
 fi
+
+# Emphasis and effort phrases in the root instruction files. Information only, never a
+# warning: it names what a hook or a deny rule would apply and a sentence would only ask for.
+# Code blocks, comments and code spans are not read, the words are counted whole.
+emphasis_info() { # <file>
+  local f="$1" ne nf parts
+  [ -f "$f" ] || return 0
+  ne="$(md_no_code "$f" | LC_ALL=C tr -c 'A-Za-z0-9_' '\n' | grep -cxE 'IMPORTANT|MUST|NEVER|ALWAYS' || true)"
+  nf="$(md_no_code "$f" | LC_ALL=C tr 'A-Z' 'a-z' | grep -oE '(^|[^a-z])(think hard|be thorough|ultrathink)' | wc -l | tr -d ' ' || true)"
+  parts=""
+  [ "${ne:-0}" -gt 0 ] && parts="$ne emphasis word(s) in capitals"
+  if [ "${nf:-0}" -gt 0 ]; then parts="${parts:+$parts and }$nf effort phrase(s)"; fi
+  [ -n "$parts" ] || return 0
+  info "$f: $parts. Capitals and effort phrases do not make a rule applied: a rule that must hold without exception wants a hook or a deny rule (references/HARD-RULES.md), the others go back to a plain sentence with their reason" "$f"
+  return 0
+}
+for _f in CLAUDE.md .claude/CLAUDE.md AGENTS.md; do
+  [ -f "$_f" ] || continue
+  # A file linked to another one is read once, under the first name.
+  case "$_f" in
+    .claude/CLAUDE.md) [ -f CLAUDE.md ] && [ CLAUDE.md -ef "$_f" ] && continue ;;
+    AGENTS.md)
+      if [ -f CLAUDE.md ] && [ CLAUDE.md -ef AGENTS.md ]; then continue; fi
+      if [ -f .claude/CLAUDE.md ] && [ .claude/CLAUDE.md -ef AGENTS.md ]; then continue; fi ;;
+  esac
+  emphasis_info "$_f"
+done
+
 if [ -n "$CLAUDE_READ" ]; then
   nd="$(grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2}' "$CLAUDE_READ" | wc -l | tr -d ' ')"
   [ "$nd" -gt 8 ] && warn "CLAUDE.md carries $nd dates, a state or a story has slipped in. State goes in TODOS, history in the CHANGELOG"
@@ -191,6 +224,7 @@ EOT
   return 0
 }
 unbounded_orders CLAUDE.md
+if [ ! -f CLAUDE.md ]; then unbounded_orders .claude/CLAUDE.md; fi
 if [ -f AGENTS.md ] && ! [ CLAUDE.md -ef AGENTS.md ]; then unbounded_orders AGENTS.md; fi
 
 # Root CODEMAP, and its heaviest section
@@ -199,6 +233,11 @@ if [ -f CODEMAP.md ]; then
   sm="$(section_max CODEMAP.md)"
   [ -n "$sm" ] && [ "${sm%% *}" -gt 60 ] \
     && info "heaviest CODEMAP section: ${sm#* }, ${sm%% *} lines. Above 60, it calls for a zone or a page"
+  # A `Tree` section is the old template's. Information only, nothing is asked: the
+  # heading must be exactly `## Tree`, translated titles are not guessed.
+  if md_no_code CODEMAP.md | grep -qE '^## +Tree[[:space:]]*$'; then
+    info "CODEMAP.md has a Tree section. It describes the code, no script reads it, nothing has to be removed"
+  fi
 fi
 
 # TODOS: the file, the resume block, and what has no business there
@@ -476,6 +515,12 @@ if [ -f CLAUDE.md ]; then
     c_imports=$((c_imports + $(count_lines "$f")))
     k_imports=$((k_imports + $(count_chars "$f")))
   done
+elif [ -f .claude/CLAUDE.md ]; then
+  c_claude="$(count_lines .claude/CLAUDE.md)"; k_claude="$(count_chars .claude/CLAUDE.md)"
+  for f in $(imports_reached .claude/CLAUDE.md); do
+    c_imports=$((c_imports + $(count_lines "$f")))
+    k_imports=$((k_imports + $(count_chars "$f")))
+  done
 elif [ -f AGENTS.md ]; then
   c_claude="$(count_lines AGENTS.md)"; k_claude="$(count_chars AGENTS.md)"
   for f in $(imports_reached AGENTS.md); do
@@ -545,14 +590,17 @@ if [ -n "$DEFERRED" ]; then
       warn "ajourne: the entry « $e » is unreadable, the form is file=lines@YYYY-MM-DD" "$(conv_find)"
       continue
     fi
-    if [ ! -f "$ajf" ]; then
+    # With no root CLAUDE.md, the rules live in .claude/CLAUDE.md and the deferral targets it.
+    if [ ! -f "$ajf" ] && ! { [ "$ajf" = CLAUDE.md ] && [ -f .claude/CLAUDE.md ]; }; then
       warn "ajourne: $ajf does not exist, remove the entry $ajf=$ajn@$ajd" "$ajf"
       continue
     fi
     # A CLAUDE.md reduced to a redirect carries nothing: the deferral targets the rules, so
     # the target file, like the measure above.
     ajm="$ajf"; ajnote=""
-    if [ "$ajf" = CLAUDE.md ] && [ -n "$CLAUDE_REDIRECT" ] && [ -f "$CLAUDE_REDIRECT" ]; then
+    if [ "$ajf" = CLAUDE.md ] && [ ! -f CLAUDE.md ] && [ -f .claude/CLAUDE.md ]; then
+      ajm=.claude/CLAUDE.md; ajnote=" Measured file: .claude/CLAUDE.md, which carries the rules of CLAUDE.md."
+    elif [ "$ajf" = CLAUDE.md ] && [ -n "$CLAUDE_REDIRECT" ] && [ -f "$CLAUDE_REDIRECT" ]; then
       ajm="$CLAUDE_REDIRECT"; ajnote=" Measured file: $CLAUDE_REDIRECT, which carries the rules of CLAUDE.md."
     fi
     n="$(count_lines "$ajm")"

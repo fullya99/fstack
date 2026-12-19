@@ -27,6 +27,8 @@
 # compaction. Only the debrief marker always speaks, it is the continuity info.
 # Without a convention block: silence if none of the three pillars exists, one line that
 # proposes /fstack:upgrade if at least one does.
+# A repository that git refuses (another owner, dubious ownership) is not a missing one: the
+# hook says so in one line and exits 0. Every line it prints states a fact, never an order.
 #
 # Silent does not mean mute on failure: a hook that cannot run says so in one line, else a
 # failure and a healthy project give the same empty output.
@@ -83,14 +85,31 @@ project_name() { # <root>
   return 0
 }
 
-# Fingerprint of the working tree: differs if a file moved since.
+# git status, bounded to two seconds: a huge tree must not hold the session back. Prints the
+# porcelain list, and returns 124 when the time ran out.
+bounded_status() { # <root>
+  if command -v timeout >/dev/null 2>&1; then
+    timeout 2 git -C "$1" status --porcelain 2>/dev/null
+  else
+    git -C "$1" status --porcelain 2>/dev/null
+  fi
+}
+
+# Fingerprint of the working tree: differs if a file moved since. "unknown" when git status
+# did not answer in time, which never compares as a change.
 tree_fingerprint() { # <root>
-  git -C "$1" status --porcelain 2>/dev/null | cksum | cut -d' ' -f1
+  local st rc=0
+  st="$(bounded_status "$1")" || rc=$?
+  if [ "$rc" -eq 124 ]; then printf 'unknown\n'; return 0; fi
+  if [ -z "$st" ]; then printf '' | cksum | cut -d' ' -f1; else printf '%s\n' "$st" | cksum | cut -d' ' -f1; fi
   return 0
 }
 
-dirty_count() { # <root>: number of uncommitted files
-  git -C "$1" status --porcelain 2>/dev/null | wc -l | tr -d ' '
+dirty_count() { # <root>: number of uncommitted files, empty when git status ran out of time
+  local st rc=0
+  st="$(bounded_status "$1")" || rc=$?
+  if [ "$rc" -eq 124 ]; then return 0; fi
+  if [ -z "$st" ]; then printf '0\n'; else printf '%s\n' "$st" | wc -l | tr -d ' '; fi
   return 0
 }
 
@@ -191,7 +210,7 @@ write_marker() { # <root> <data>
 
 # Returns 0 if a marker was read, 1 otherwise (to decide on the heuristic fallback).
 read_marker() { # <root> <data>
-  local root="$1" data="$2" f tc ta ts td c7 e
+  local root="$1" data="$2" f tc ta ts td c7 e fp
   [ -n "$data" ] || return 1
   f="$data/markers/$(project_name "$root")"
   [ -f "$f" ] || return 1
@@ -204,7 +223,10 @@ read_marker() { # <root> <data>
   e="$(commit_gap "$root" "$tc")"
   case "$e" in
     same)
-      if [ -n "$ta" ] && [ "$ta" != "$(tree_fingerprint "$root")" ]; then
+      fp="$(tree_fingerprint "$root")"
+      # "unknown" on either side is no fingerprint: a marker written while git status was
+      # slow must not read as a change.
+      if [ -n "$ta" ] && [ "$ta" != unknown ] && [ "$fp" != unknown ] && [ "$ta" != "$fp" ]; then
         line "Last debrief on $td at commit $c7, the same commit, but files have changed since."
       elif [ -n "$ts" ] && [ "$ts" -gt 0 ] 2>/dev/null; then
         line "The session resumes from the last debrief (on $td, commit $c7), which left $ts uncommitted file(s)."
@@ -271,7 +293,7 @@ END_LIST
   [ "$n" -gt 0 ] || return 0
   c=""
   [ "$total" -gt 200 ] && c=" (first 200 read, $total in all)"
-  line "$n due date(s) past or within $DUE_HORIZON days in TODOS.md$c. To settle: do it, postpone with a new date, or archive."
+  line "$n due date(s) past or within $DUE_HORIZON days in TODOS.md$c. A due date is settled by doing the task, giving it a new date, or archiving it."
   # Most overdue first: the four-line truncation must not hide a delay.
   while IFS= read -r c; do
     [ -n "$c" ] && line "${c#*	}"
@@ -755,7 +777,7 @@ END_PLANS
 
 main() {
   local mode=hook root="" data="${CLAUDE_PLUGIN_DATA:-}" base top v version_line input
-  local out rc nb nw handover d date_r msgs c l pillars=0 plan="" after="" target=""
+  local left out rc nb nw handover d date_r msgs c l pillars=0 plan="" after="" target=""
 
   while [ $# -gt 0 ]; do
     case "$1" in
@@ -808,15 +830,21 @@ main() {
   fi
   top="$(git -C "$base" rev-parse --show-toplevel 2>/dev/null || true)"
   if [ -z "$top" ]; then
-    # In hook mode, silence. A requested write must say why nothing was stored.
-    [ "$mode" = hook ] && return 0
-    # A repository owned by another user is refused by git, it is not missing.
+    # A repository owned by another user is refused by git, it is not missing. In hook mode
+    # that is the only thing said, in one line: silence would read as a healthy project.
     case "$(LC_ALL=C git -C "$base" rev-parse --show-toplevel 2>&1 || true)" in
       *'dubious ownership'*)
+        if [ "$mode" = hook ]; then
+          line "Git refuses this repository ($base), it belongs to another user. The context checks are off until safe.directory allows it."
+          return 0
+        fi
         undone "Git refuses this repository ($base): it belongs to another user. Nothing written or read."
         undone "Run as its owner, or allow it: git config --global --add safe.directory '$base'"
         ;;
-      *) undone "Not a git repository ($base): nothing written or read." ;;
+      *)
+        # In hook mode, silence. A requested write must say why nothing was stored.
+        [ "$mode" = hook ] || undone "Not a git repository ($base): nothing written or read."
+        ;;
     esac
     return 0
   fi
@@ -826,7 +854,7 @@ main() {
   export CTX_ROOT
   # shellcheck source=ctx-common.sh
   if ! . "$DIR/ctx-common.sh"; then
-    line "Hook not working: ctx-common.sh not found in $DIR. Reinstall the plugin."
+    line "Hook not working: ctx-common.sh not found in $DIR, the plugin install is incomplete."
     return 0
   fi
 
@@ -859,7 +887,7 @@ main() {
     # without any pillar, this is not a convention project, complete silence. With at least
     # one pillar, someone started, one line proposes to add the block.
     if [ "$pillars" -gt 0 ]; then
-      line "Context pillars present but no convention block. /fstack:upgrade to add it."
+      line "Context pillars present but no convention block, /fstack:upgrade adds it."
     fi
     return 0
   fi
@@ -875,15 +903,15 @@ main() {
   # Block version.
   case "$v" in
     ''|*[!0-9]*)
-      line "Version of the contexte:convention block unreadable ($v). /fstack:upgrade to fix it."
+      line "Version of the contexte:convention block unreadable ($v), /fstack:upgrade fixes it."
       ;;
     *)
       if [ "$v" -lt "$CTX_VERSION" ]; then
         version_line=""
         [ -n "$(conv_read version)" ] || version_line=", without a version: line"
-        line "Convention block at version $v${version_line}, the current one is $CTX_VERSION. /fstack:upgrade"
+        line "Convention block at version $v${version_line}, the current one is $CTX_VERSION, /fstack:upgrade brings it up to date."
       elif [ "$v" -gt "$CTX_VERSION" ]; then
-        line "Convention block at version $v, newer than the plugin scripts (version $CTX_VERSION). Update the plugin."
+        line "Convention block at version $v, newer than the plugin scripts (version $CTX_VERSION), the plugin is out of date."
       fi
       ;;
   esac
@@ -894,10 +922,10 @@ main() {
   for c in CLAUDE.md AGENTS.md; do
     [ -f "$root/$c" ] || continue
     if grep -q "clawd-stack:" "$root/$c" 2>/dev/null; then
-      line "$c still cites the old clawd-stack name. Run /fstack:upgrade."
+      line "$c still cites the old clawd-stack name, /fstack:upgrade fixes it."
       break
     elif grep -qE "$OLD_NAMES" "$root/$c" 2>/dev/null; then
-      line "$c still cites old fstack names. Run /fstack:upgrade."
+      line "$c still cites old fstack names, /fstack:upgrade fixes it."
       break
     fi
   done
@@ -928,8 +956,16 @@ main() {
   # Budget audit, unless the block is newer than the scripts: it would refuse to run.
   if [ "$v" -le "$CTX_VERSION" ] 2>/dev/null; then
     rc=0
+    # The hook has 10 seconds in all (hooks.json): the audit gets what is left of nine, seven
+    # at most, and does not start when less than two remain.
+    left=$((9 - SECONDS))
+    [ "$left" -le 7 ] || left=7
+    if [ "$left" -lt 2 ]; then
+      line "The budget audit did not run: the hook had no time left, /fstack:check reads it plainly."
+      return 0
+    fi
     if command -v timeout >/dev/null 2>&1; then
-      out="$(timeout 7 bash "$DIR/ctx-audit.sh" --root "$root" --budget --json 2>/dev/null)" || rc=$?
+      out="$(timeout "$left" bash "$DIR/ctx-audit.sh" --root "$root" --budget --json 2>/dev/null)" || rc=$?
     else
       out="$(bash "$DIR/ctx-audit.sh" --root "$root" --budget --json 2>/dev/null)" || rc=$?
     fi
@@ -940,7 +976,7 @@ main() {
           nb="$(printf '%s\n' "$out" | grep -oE '"(level|niveau)":"(blocker|blocage)"' | wc -l | tr -d ' ')"
           nw="$(printf '%s\n' "$out" | grep -oE '"(level|niveau)":"(warning|alerte)"' | wc -l | tr -d ' ')"
           if [ "${nb:-0}" -gt 0 ] || [ "${nw:-0}" -gt 0 ]; then
-            line "${nb:-0} blocker(s) and ${nw:-0} warning(s) on the context budget. /fstack:debrief to tidy them."
+            line "${nb:-0} blocker(s) and ${nw:-0} warning(s) on the context budget, /fstack:debrief tidies them."
             msgs="$(printf '%s\n' "$out" | grep -E '"(level|niveau)":"(blocker|blocage)"' | sed -e 's/.*"message":"//' -e 's/"}*,*$//' -e 's/\\"/"/g' | sed -n '1,3p' | cut -c1-200 || true)"
             if [ -n "$msgs" ]; then
               while IFS= read -r c; do
@@ -951,16 +987,16 @@ END_LIST
             fi
           fi
         elif [ "$rc" -eq 124 ]; then
-          line "The budget audit exceeded 7 seconds and returned nothing. /fstack:check to read it plainly."
+          line "The budget audit exceeded $left seconds and returned nothing, /fstack:check reads it plainly."
         else
-          line "The budget audit returned code $rc. /fstack:check to read it plainly."
+          line "The budget audit returned code $rc, /fstack:check reads it plainly."
         fi
         ;;
       *)
         if [ "$rc" -eq 124 ]; then
-          line "The budget audit exceeded 7 seconds and returned nothing. /fstack:check to read it plainly."
+          line "The budget audit exceeded $left seconds and returned nothing, /fstack:check reads it plainly."
         else
-          line "The budget audit returned nothing (code $rc). /fstack:check to read it plainly."
+          line "The budget audit returned nothing (code $rc), /fstack:check reads it plainly."
         fi
         ;;
     esac
@@ -973,7 +1009,7 @@ END_LIST
 # restart prompt read by --read-brief comes out in full, it is the deliverable.
 MODE_ARG=hook
 for a in "$@"; do [ "$a" = --read-brief ] && MODE_ARG=read_brief; done
-main "$@" >/dev/null 2>&1 || line "Hook crashed (code $?). Run bash $DIR/ctx-startup.sh by hand to see why."
+main "$@" >/dev/null 2>&1 || line "Hook crashed (code $?), bash $DIR/ctx-startup.sh by hand shows why."
 if [ "$MODE_ARG" = read_brief ] || [ "$SOURCE" = compact ]; then
   # After a compaction, compact_report has already cut the block to its own budget.
   printf '%s' "$OUTPUT"

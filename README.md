@@ -28,7 +28,7 @@ not exist.**
 
 - [Why](#why)
 - [Quick start](#quick-start)
-- [Installation](#installation)
+- [Installation](#installation), with [scopes and cloud sessions](#install-scopes-and-cloud-sessions)
 - [What gets installed in your project](#what-gets-installed-in-your-project)
 - [The commands](#the-commands)
 - [A day with fstack](#a-day-with-fstack)
@@ -38,6 +38,8 @@ not exist.**
 - [The size budget](#the-size-budget)
 - [Configuration](#configuration)
 - [The scripts, on their own or in CI](#the-scripts-on-their-own-or-in-ci)
+- [Without a human](#without-a-human)
+- [The harness](#the-harness)
 - [Coming from an older version](#coming-from-an-older-version)
 - [Troubleshooting](#troubleshooting)
 - [FAQ](#faq)
@@ -151,6 +153,32 @@ claude plugin list | grep -A1 fstack@
 
 After an update, open each of your projects. If the startup hook says a file still cites old
 names, run `/fstack:upgrade` there (see [Coming from an older version](#coming-from-an-older-version)).
+
+### Install scopes and cloud sessions
+
+`claude plugin install` takes `--scope`, user by default
+([install a plugin](https://code.claude.com/docs/en/plugins/install.md#choose-an-install-scope)).
+
+| Scope | Enabled for | Recorded in |
+|---|---|---|
+| user | you, in every project on this machine | `~/.claude/settings.json` |
+| project | everyone who works in the repository | `.claude/settings.json`, committed |
+| local | you, in this repository only | `.claude/settings.local.json` |
+
+Committing the project entry turns the plugin on for your collaborators, it does not download it:
+each one still installs it.
+
+A cloud session, including one at claude.ai/code, does not load the plugins of your local
+settings. A project thread on claude.ai loads neither the deny rules nor the hooks of the repository
+([plugins](https://code.claude.com/docs/en/plugins.md),
+[claude-projects](https://code.claude.com/docs/en/claude-projects.md)). To get fstack in a cloud
+session, add it to your claude.ai account at claude.ai/customize/plugins, then start a new session.
+
+Without the plugin, the repository still resumes. The block fstack writes in `CLAUDE.md` names no
+`fstack:<profile>`, it says "if the plugin is loaded" where it speaks of a command, and it carries a
+"Done means" line with your verification command. The resume block of `TODOS.md` and the plan with
+its execution prompt are files. A fresh clone has all of it. For the checks themselves, see
+[The harness](#the-harness).
 
 ### Claude Code, skill only
 
@@ -548,6 +576,8 @@ can be delegated goes to the cheapest profile that meets its done criterion.
 | `fstack:reviewer` | sonnet | high | review a diff adversarially, with a fresh context | writing the fix |
 | `fstack:expert` | sonnet | high | unknown root causes, migrations, security, delicate code | a scoped change |
 
+None of the seven can start another sub-agent: `explorer` and `tester` list their tools without `Agent`, the five others carry `disallowedTools` with `Agent`. Delegation stays one level deep, and a plugin cannot set the depth variable that would have held that limit.
+
 Profiles use model aliases, never pinned model identifiers, so they follow your account's current
 models. Setup writes three orchestration lines into your `CLAUDE.md` so the main session knows to
 delegate.
@@ -657,7 +687,7 @@ root. Most also take `--root <path>`.
 | Script | What it does |
 |---|---|
 | `ctx-init.sh` | detects the project and creates what is missing. `--dry-run` to preview, `--profile <p>` to force the profile, `--zone <dir>` for a zone map, `--with-claude` to add its `CLAUDE.md` |
-| `ctx-audit.sh` | drift and budget report. `--budget` for sizes only, `--strict` to fail on warnings, `--json` for tooling |
+| `ctx-audit.sh` | drift and budget report, with a harness section (12) that only informs. `--budget` for sizes only, `--strict` to fail on warnings, `--json` for tooling, `--review-list` for the `docs/` pages a full debrief rereads |
 | `ctx-truth.sh` | checks docs claims against the repo. `--strict` to fail on a false claim, `--info` for borderline cases |
 | `ctx-rotation.sh` | rotates the changelog (`--keep 30` by default), `--plans` shrinks finished plans |
 | `ctx-archive.sh` | `<file> --reason "..."` moves a file to `archives/` with its header and fixes incoming links, all or nothing. `--replaced-by`, `--summary`, `--verify`, `--dry-run` |
@@ -665,6 +695,7 @@ root. Most also take `--root <path>`.
 | `ctx-upgrade.sh` | dry run of the move to version 5, `--apply` to write |
 | `check-refs.sh` | dead paths, commands and globs in an instructions file. Verdicts `TRUE`, `FALSE`, `UNVERIFIABLE` |
 | `check-agents.sh` | `<dir or file>`, sub-agent files that would silently fail to load |
+| `ctx-gate.sh` | `--ci` or `--hook`, runs the audit and `ctx-truth.sh --strict` and nothing of your own tests, see [The harness](#the-harness) |
 | `ctx-startup.sh` | the startup hook and the brief queue |
 | `ctx-precompact.sh` | the `PreCompact` hook, guides the compaction summary |
 | `ctx-mode.sh` | `<mode>`, prints a mode's procedure, which each command injects |
@@ -691,6 +722,80 @@ In CI, two lines keep the docs honest on every pull request:
 
 Both report, neither fixes. `--strict` turns a warning (audit) or a false claim (truth) into exit
 code 1.
+
+To fail only on what blocks, `ctx-gate.sh --ci` runs the same two checks and exits 1 on an audit
+blocker or a false claim, never on a plain warning.
+
+---
+
+## Without a human
+
+fstack is built for a person at the keyboard, but part of it runs without one.
+
+- **The scripts** need only Bash and git. The audit, the claim check and the gate run in a plain CI
+  job with no plugin and no model.
+- **`claude -p`** runs a command with no one to answer. `check` and `debrief` can run that way,
+  `debrief` leaves everything uncommitted, which is right in CI. `plan` and `feedback` stop at their
+  questions and their explicit "yes", so the plan never finishes. The commands pre-authorize only
+  their own mode script, list the other calls you accept with `--allowedTools`. Writes to
+  `.claude/rules/` are protected paths, refused in `dontAsk` mode
+  ([permission modes](https://code.claude.com/docs/en/permission-modes.md)).
+- **`--bare`** skips hooks, plugin sync, auto-memory and `CLAUDE.md` discovery
+  (`claude --help`, Claude Code 2.1.353). fstack is then inert and says nothing. Pass the plugin
+  explicitly with `--plugin-dir`, which the same help lists among the ways to give `--bare` its
+  context.
+
+---
+
+## The harness
+
+A sentence in `CLAUDE.md` is up to the model: "A never or always in your CLAUDE.md is still up to
+the model" ([the Claude Code team](https://claude.dev/blog/rethinking-claude-code-best-practices/)).
+So fstack asks one question of every hard rule: if Claude gets it wrong once, can you undo it? If
+not, the rule needs one of four exits, a deny rule, a hook, a CI job, or judgment for what has
+exceptions. `references/HARD-RULES.md` has the table, the deny path syntax and its limits, what the
+auto mode classifier, a project thread and a compaction do and do not see, and the fragments to
+paste.
+
+What fstack does about it:
+
+- **Detects.** Section 12 of `ctx-audit.sh` lists what is in place (deny rules counted, a `Stop`
+  hook, `scripts/check.sh`, a CI job, `CODEOWNERS`, `REVIEW.md`, a verify skill) and says in one line
+  what is not. It never prints a setting, never warns, and the warning total of a project does not
+  move. The instruction check notes stacked capitals (`IMPORTANT`, `NEVER`) and effort formulas
+  (`think hard`) in the root instruction files, as information. Section 9 reports a tracked `.env*`
+  file and any `KEY=value` secret by file and line, never by value.
+- **Proposes.** `/fstack:setup` offers the pieces of `templates/harness/` one at a time, with a
+  diff: the `scripts/fstack-gate.sh` that finds fstack in a fresh clone, the `on-stop.sh` hook
+  script, a CI job, `CODEOWNERS`, `REVIEW.md`, the text for a claude.ai Project, and the settings
+  fragments.
+- **Writes no settings file.** Not `.claude/settings.json`, not `~/.claude/settings.json`. It prints
+  the fragment and you paste it. A deny rule can block fstack's own later writes, so the choice is
+  yours. Nothing is on by default.
+
+`ctx-gate.sh` is the gate behind the hook and the CI job. It runs the audit and
+`ctx-truth.sh --strict` from the project root, and never your tests. The hook script calls your own
+`scripts/check.sh` first when it exists.
+
+| Mode | Behavior |
+|---|---|
+| `--ci` | report on standard output, exit 1 on an audit blocker or a false claim, else 0 |
+| `--hook` | exit 0 and nothing run outside a cloud session (`CLAUDE_CODE_REMOTE`), unless `--local` |
+| `--hook`, checks fail | exit 2 with the end of the report on standard error, up to the third failure in a row |
+| `--hook`, fourth failure | exit 0 with a `systemMessage`, the stop goes through. Never exit 1 |
+
+A `Stop` hook exits 0 to let Claude finish and 2 to send it back with standard error. Any other code
+is a broken hook, and Claude Code lets the stop through after 8 blocks in a row
+([hooks guide](https://code.claude.com/docs/en/hooks-guide.md)). A counter bounds the tries.
+
+In a fresh clone there is no plugin and no `CLAUDE_PLUGIN_ROOT`, so `scripts/fstack-gate.sh` looks
+for the skill in `FSTACK_SKILL`, then in the plugin cache of the machine, then in a shallow clone of
+`FSTACK_REPO` at `FSTACK_REF`, a tag that setup writes from the installed version. The public
+mirror has `ctx-gate.sh` only once 1.0.0-rc.8 is published, the earlier tags do not.
+
+Mentioned and not built: reading the prompt-cache fields a resumed session reports, a `/schedule`
+routine against doc drift, `isolation: worktree` for the profiles, and agent teams, a separate
+feature from fstack's sub-agent profiles. `/usage` shows what background work costs.
 
 ---
 
@@ -760,7 +865,15 @@ folder to fall back to. The prompt stays in the chat, copy it yourself.
 **"Hook not working: ctx-common.sh not found".** A partial install. Reinstall the plugin.
 
 **The hook prints nothing.** That is normal when all is well, or when the project has no pillars
-yet. Run `/fstack:setup`.
+yet. Run `/fstack:setup`. To tell a healthy silent hook from one that is off, killed by its timeout
+or not loaded, open `/hooks` to see what is loaded, and start `claude --debug` to read the log.
+If git refuses the repository (it belongs to another user), the hook says so in one line.
+
+**What does it cost in context?** `/context` measures the session. `/doctor prompt-audit` crosses
+it with fstack's own `ctx-audit.sh --budget`.
+
+**Is the plugin package sound?** `claude plugin validate <path>` checks a plugin or marketplace
+manifest and the skills, agents and commands of a directory.
 
 **The audit flags something you want to keep.** Declare it in the block: a known secret-looking
 fixture in `exceptions: secret=...`, an accepted overshoot in `ajourne:`, a deliberate departure in

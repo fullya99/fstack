@@ -18,38 +18,13 @@ langue: {{LANGUAGE}}
 
 ---
 
-## Tree
+## Flows between modules
 
-```
-<root>/
-├── <dir>/          # role in one line
-├── <dir>/          # role in one line
-└── <dir>/          # role in one line
-```
+<!-- What the code cannot say by itself: which module calls which, and what carries the data
+     between them. Not a tree and not a list of modules, `ls` and the code say those. A module
+     that deserves a page has one in docs/modules/. -->
 
-<!-- List only what carries meaning. Leave out dependencies, builds, caches. -->
-
----
-
-## Modules
-
-| Module | Path | Role | Page |
-|---|---|---|---|
-| <name> | `<path>` | <one line> | [docs](docs/modules/<name>.md) |
-
----
-
-## Entry points
-
-| Entry | File | Triggered by |
-|---|---|---|
-| <name> | `<path>:<line>` | <command, route, event, cron> |
-
----
-
-## Main flow
-
-<The nominal path, in three to six steps, with the files crossed.>
+<The nominal path across modules, in three to six steps, with the files crossed.>
 
 1. `<file>`: <what happens there>
 2. `<file>`: <what happens there>

@@ -1,0 +1,12 @@
+# .github/CODEOWNERS
+# Who must approve a change to the files that decide what passes. Claude can edit your code, so
+# it can edit your checks too: a change like that must not merge unseen.
+# Replace @your-org/your-team, and delete the lines for files you do not have.
+# This only blocks the merge once your branch rules require a code owner review. fstack does
+# not set branch rules, the forge does.
+/.github/            @your-org/your-team
+/.claude/            @your-org/your-team
+/scripts/check.sh    @your-org/your-team
+/scripts/fstack-gate.sh @your-org/your-team
+/CLAUDE.md           @your-org/your-team
+/CODEMAP.md          @your-org/your-team

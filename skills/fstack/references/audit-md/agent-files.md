@@ -1,11 +1,13 @@
 # Agent files
 
 Loaded in phase 2, when the repo declares subagents. Checked on 2026-08-23 against the Claude Code
-documentation, `docs.openclaw.ai` and `agentskills.io/specification`.
+documentation, `docs.openclaw.ai` and `agentskills.io/specification`. Key table checked again on
+2026-12-19 against `code.claude.com/docs/en/sub-agents.md`.
 
 These files break differently from `CLAUDE.md`. A false `CLAUDE.md` still loads and misleads the
-agent. A malformed agent file **does not load at all**, with no error and no warning. The agent
-simply does not appear, and its author thinks it is running.
+agent. A malformed agent file **does not load at all**, with no error on screen. The reason only
+goes to the debug log (`claude --debug`). The agent simply does not appear, and its author thinks it
+is running.
 
 ## Where they live
 
@@ -46,18 +48,28 @@ nobody sees the instruction go missing.
 | `model` | no | `sonnet`, `opus`, `haiku`, `fable`, `inherit`, or a full identifier |
 | `permissionMode` | no | `default`, `acceptEdits`, `auto`, `dontAsk`, `bypassPermissions`, `plan`, `manual` |
 | `maxTurns` | no | positive integer |
+| `autoCompactWindow` | no | token count, `100000` or more (Claude Code 2.1.296) |
 | `skills` | no | names of skills preloaded at startup |
 | `mcpServers` | no | server names, or inline definitions |
 | `hooks` | no | `PreToolUse`, `PostToolUse`, `Stop` |
 | `memory` | no | `user`, `project`, `local` |
 | `background` | no | `true`, `false` |
+| `omitClaudeMd` | no | `true`, starts the agent without the `CLAUDE.md` files (2.1.271) |
 | `effort` | no | `low`, `medium`, `high`, `xhigh`, `max` |
 | `isolation` | no | `worktree` |
 | `color` | no | `red`, `blue`, `green`, `yellow`, `purple`, `orange`, `pink`, `cyan` |
 | `initialPrompt` | no | text, submitted on the first turn when the agent is the main session |
+| `experimental` | no | map. Its `cacheTtl` key takes `5m` or `1h` (2.1.248) |
 
-**A key missing from this table is silently ignored.** A typo in a key name disables the option
-without a word, and it is one of the hardest defects to spot by eye.
+**An agent that ships in a plugin ignores four of these keys:** `hooks`, `mcpServers`,
+`permissionMode` and `initialPrompt` (Claude Code, `docs/en/sub-agents.md`). `disallowedTools` is
+honored there. The tool that launches an agent has been named `Agent` since Claude Code 2.1.63, so
+`disallowedTools: Agent` stops an agent from launching another.
+
+**A key missing from this table is ignored without an error.** A typo in a key name disables the
+option, and it is one of the hardest defects to spot by eye. Since Claude Code 2.1.296 the debug log
+of `claude --debug` names it: search for `does not recognize or apply`. `claude plugin validate
+<agents directory>` finds the files whose frontmatter does not parse.
 
 ## What the script cannot see
 

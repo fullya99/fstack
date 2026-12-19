@@ -179,10 +179,13 @@ for d in archives archive; do
 done
 [ -n "$ARCHIVES_DIR" ] || ARCHIVES_DIR="archives"
 
-# The rules carrier. CLAUDE.md if present, else AGENTS.md if present, else
+# The rules carrier. CLAUDE.md if present, else .claude/CLAUDE.md, else AGENTS.md, else
 # CLAUDE.md to create. A repository read by Codex alone need not receive a CLAUDE.md.
 RULES="CLAUDE.md"
-if [ ! -f "$ROOT/CLAUDE.md" ] && [ -f "$ROOT/AGENTS.md" ]; then
+if [ ! -f "$ROOT/CLAUDE.md" ] && [ -f "$ROOT/.claude/CLAUDE.md" ]; then
+  # Claude Code loads ./.claude/CLAUDE.md like the root file: no second file is created.
+  RULES=".claude/CLAUDE.md"
+elif [ ! -f "$ROOT/CLAUDE.md" ] && [ -f "$ROOT/AGENTS.md" ]; then
   RULES="AGENTS.md"
 fi
 
@@ -266,7 +269,7 @@ if [ -n "$ZONE" ]; then
   cat <<EOF
 
 To do now:
-  1. Fill $ZONE/CODEMAP.md from the real code of the zone: entry points, flow, pitfalls.
+  1. Fill $ZONE/CODEMAP.md from the real code of the zone: its flow and its pitfalls.
   2. Move into this map the sensitive areas of the root CODEMAP that talk about
      $ZONE, and the zone's own commands. Leave a pointer, not a copy.
   3. Add the zone to the "Zones" table of the root CODEMAP.
@@ -385,7 +388,7 @@ echo "Summary: $CREATED created, $SKIPPED kept."
 cat <<EOF
 
 To do now, the templates are empty and useless as they are:
-  1. Read the project before writing: tree, entry points, build, CI, latest commits.
+  1. Read the project before writing: the README, the build, the CI, the latest commits.
 EOF
 if [ -n "$ROOT_MD" ] || [ "$DOCS_EXISTED" -eq 1 ]; then
   cat <<EOF

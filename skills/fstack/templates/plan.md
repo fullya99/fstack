@@ -83,8 +83,10 @@ Or: this task has no external surface, no research done.
 - consumes: <exact signatures>
 - produces: <exact signatures>
 
-**Steps**
-- [ ] <one verifiable action, two to five minutes>
+**Result**: <what is true when the task is done>
+
+**Steps** (optional, only when the order matters)
+- [ ] <one verifiable action>
 - [ ] <...>
 
 **Verification**: <the command or observation that says the task is done>
@@ -132,3 +134,10 @@ Validated: <findings confirmed by a primary source, in one line>
 - Next task: <task number and name>
 - Already validated, do not redo: <list>
 - Terrain check command: <tests, lint, git status command>
+
+## Execution prompt
+
+<!-- The phase 5 prompt, pasted in full: a fresh clone has no brief queue. It carries <stop>
+     (what ends the run) and <delivery> (branch, pull request, who merges). -->
+
+<the prompt>

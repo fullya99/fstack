@@ -34,8 +34,8 @@ Large, zones from SETUP, the root CODEMAP is born as an index.
 ## What a zone carries
 
 **`<zone>/CODEMAP.md`**, mandatory, template `templates/CODEMAP-zone.md`. Role in one sentence,
-zone tree, entry points, flows, pitfalls. This is where the sensitive zones that concern the zone
-go, no longer the root CODEMAP. Target 150 lines.
+flows between the zone's modules, pitfalls. It does not describe the code, the code does. This is
+where the sensitive zones that concern the zone go, no longer the root CODEMAP. Target 150 lines.
 
 **`<zone>/CLAUDE.md`**, optional, template `templates/CLAUDE-zone.md`, 30 lines at most. Only the
 rules that must hold when editing in the zone, worded as facts about the zone.
@@ -51,6 +51,11 @@ The no-exception prohibitions, security, whatever holds everywhere, never only i
 working elsewhere in the repo would not see a zone rule, this is the lazy-leaf trap: a constraint
 that must hold everywhere and was only written in `<zone>/CLAUDE.md` does not exist for anyone
 else.
+
+In Claude Code the trap is wider. A nested `CLAUDE.md` or a rule with `paths:` loads once Claude
+reads a matching file, so the auto mode classifier does not see it, and a compaction drops it until
+a matching file is read again. What must hold without condition stays at the root or in a rule
+without `paths:`. Detail and sources: `references/HARD-RULES.md`.
 
 The precedence trap, documented on a real case (Knack, 2026-05-22,
 https://getknack.ai/blog/agents-md-monorepo): a root rule said "always run the full suite", a
@@ -85,8 +90,20 @@ It becomes an index. A "Zones" table that points, without copying:
 |---|---|---|
 | `src/api` | exposes the HTTP routes | `src/api/CODEMAP.md` |
 
-Plus a one-level tree, the global entry points, the global flow and the sensitive zones that
-belong to no zone. A sensitive zone that concerns a specific zone lives in its map, not here.
+Plus the flows between the zones and the sensitive zones that belong to no zone. A sensitive zone
+that concerns a specific zone lives in its map, not here.
+
+## A large repo
+
+Zones lighten the reading of the maps, not what Claude Code loads. Two levers act on the context
+itself, neither written by fstack:
+
+- `claudeMdExcludes` in a settings file skips the `CLAUDE.md` files of other teams that a
+  monorepo drags in, by absolute path or glob
+  ([memory](https://code.claude.com/docs/en/memory.md)).
+- A `Read` deny on generated folders keeps them out of reach
+  ([large-codebases](https://code.claude.com/docs/en/large-codebases.md)). Syntax and limits:
+  `references/HARD-RULES.md`.
 
 ## Maintenance
 

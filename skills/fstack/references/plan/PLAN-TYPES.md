@@ -14,6 +14,13 @@ sections the plan adds to its common skeleton.
 | Investigation | broad, it is the heart of the work | the question to settle, what would count as an answer, the budget | the investigation has no stopping criterion |
 | Non-code | the subject's own domain, never a technical axis | who decides, who executes, when it is done | a technical plan is written for a subject that is not technical |
 
+## Acceptance tests first
+
+Feature, Migration and Refactor open with a task 0: the acceptance tests are written before the
+code, shown failing, then a human rereads them before anything else starts. Tests that are hard to
+fool carry the proof: end to end for a Feature, differential for a Migration (old and new on the
+same inputs, first in the list), parity before and after, or a property, for a Refactor.
+
 ## Feature
 
 Phase 3 asks one more question than the other types: the edge case we choose to cover or exclude.
